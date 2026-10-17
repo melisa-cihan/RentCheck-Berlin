@@ -71,32 +71,44 @@ def test_merge_prefers_llm_and_keeps_regex_gaps() -> None:
     assert merged.mietspiegel == {"whg_stuck": True, "kue_einbaukueche": True}
 
 
+LONG = (
+    "Altbau mit Stuck und Einbauküche in ruhiger Lage, frisch renoviert, Parkett in allen Räumen."
+)
+
+
 def test_export_and_read_roundtrip(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
-    listings = [
-        _listing("1", "Altbau mit Stuck und Einbauküche in ruhiger Lage"),
-        _listing("2", None),
-    ]
-    assert export_requests(listings, hilfe, tmp_path) == 1
+    listings = [_listing("1", LONG), _listing("2", None), _listing("3", "zu kurz")]
+    assert export_requests(listings, hilfe, tmp_path) == 1  # only listings with a description
     request = json.loads((tmp_path / "requests.jsonl").read_text())
     assert request["key"] == "immoscout:1" and "Stuck" in request["user"]
     assert (tmp_path / "llm_batch.py").exists() and (tmp_path / "schema.json").exists()
 
-    (tmp_path / "answers.jsonl").write_text(
-        json.dumps({"key": "immoscout:1", "answer": json.dumps({"whg_stuck": True})}) + "\n"
-    )
-    assert export_requests(listings, hilfe, tmp_path) == 0  # already answered
-    assert (tmp_path / "requests.jsonl").read_text() == ""  # answered requests are dropped
+    answer = {
+        "key": "immoscout:1",
+        "text_hash": request["text_hash"],
+        "answer": json.dumps({"whg_stuck": True}),
+    }
+    (tmp_path / "answers.jsonl").write_text(json.dumps(answer) + "\n")
+    assert export_requests(listings, hilfe, tmp_path) == 0  # answered for this text
+    assert (tmp_path / "requests.jsonl").read_text() == ""
 
     extractor = PrecomputedLLMExtractor(read_answers(tmp_path), hilfe)
-    assert extractor.has_answer("immoscout", "1")
     extractor.select("immoscout", "1")
     assert extractor.extract(None, None).mietspiegel == {"whg_stuck": True}
     extractor.select("immoscout", "missing")
     assert extractor.extract(None, None) == TextFeatures()
 
 
+def test_changed_text_is_requeued(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
+    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == 1
+    request = json.loads((tmp_path / "requests.jsonl").read_text())
+    (tmp_path / "answers.jsonl").write_text(
+        json.dumps({"key": "immoscout:1", "text_hash": request["text_hash"], "answer": "{}"}) + "\n"
+    )
+    assert export_requests([_listing("1", LONG + " Neu: mit Balkon.")], hilfe, tmp_path) == 1
+
+
 def test_export_never_drops_open_requests(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
-    listings = [_listing("1", "Altbau mit Stuck und Einbauküche in ruhiger Lage")]
-    assert export_requests(listings, hilfe, tmp_path) == 1
+    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == 1
     assert export_requests([], hilfe, tmp_path) == 0  # e.g. an empty database backup
     assert len((tmp_path / "requests.jsonl").read_text().splitlines()) == 1

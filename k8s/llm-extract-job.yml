@@ -7,13 +7,13 @@ metadata:
   name: mietcheck-llm-extract
   labels: {app: mietcheck, role: llm}
 spec:
-  backoffLimit: 2
+  backoffLimit: 1
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
       labels: {app: mietcheck, role: llm}
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: Never   # keep failed pods for their logs
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

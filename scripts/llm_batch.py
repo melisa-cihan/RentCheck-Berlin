@@ -37,10 +37,10 @@ def main() -> None:
     requests = [json.loads(line) for line in (args.dir / "requests.jsonl").open()]
     answers_path = args.dir / "answers.jsonl"
     errors_path = args.dir / "errors.jsonl"
-    done = _keys(answers_path)
+    done = _done(answers_path)
     if not args.retry_errors:
-        done |= _keys(errors_path)
-    todo = [r for r in requests if r["key"] not in done]
+        done |= _done(errors_path)
+    todo = [r for r in requests if (r["key"], r.get("text_hash")) not in done]
     if args.limit:
         todo = todo[: args.limit]
     print(f"{len(requests)} requests, {len(done)} done, {len(todo)} to do", flush=True)
@@ -52,11 +52,12 @@ def main() -> None:
         max_model_len=args.max_model_len,
         enable_prefix_caching=True,  # system prompt + field list are shared
         gpu_memory_utilization=0.90,
+        guided_decoding_backend=args.backend,  # engine-level since vLLM V1
     )
     params = SamplingParams(
         temperature=0.0,
         max_tokens=2048,
-        guided_decoding=GuidedDecodingParams(json=schema, backend=args.backend),
+        guided_decoding=GuidedDecodingParams(json=schema),
     )
     for start in range(0, len(todo), args.chunk):
         chunk = todo[start : start + args.chunk]
@@ -70,7 +71,11 @@ def main() -> None:
         with answers_path.open("a") as good, errors_path.open("a") as bad:
             for request, output in zip(chunk, outputs, strict=True):
                 text = output.outputs[0].text
-                record = {"key": request["key"], "answer": text}
+                record = {
+                    "key": request["key"],
+                    "text_hash": request.get("text_hash"),
+                    "answer": text,
+                }
                 target = good if _is_json_object(text) else bad
                 target.write(json.dumps(record) + "\n")
                 valid += target is good
@@ -81,10 +86,11 @@ def main() -> None:
         )
 
 
-def _keys(path: Path) -> set[str]:
+def _done(path: Path) -> set[tuple[str, str | None]]:
+    """(key, text_hash) pairs already processed; a changed text is processed again."""
     if not path.exists():
         return set()
-    return {json.loads(line)["key"] for line in path.open()}
+    return {(r["key"], r.get("text_hash")) for r in map(json.loads, path.open())}
 
 
 def _is_json_object(text: str) -> bool:
