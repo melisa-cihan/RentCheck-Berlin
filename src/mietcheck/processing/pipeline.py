@@ -15,6 +15,7 @@ import pandas as pd
 from mietcheck.domain.mietspiegel import MietspiegelTable
 from mietcheck.domain.orientierungshilfe import Orientierungshilfe
 from mietcheck.extraction.base import FeatureExtractor
+from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor, merge
 from mietcheck.geo.wohnlage_index import WohnlageIndex
 from mietcheck.processing.assess import Assessment, assess
 from mietcheck.processing.normalize import NormalizedListing, normalize
@@ -101,12 +102,28 @@ def process(
     table: MietspiegelTable,
     hilfe: Orientierungshilfe,
     extractor: FeatureExtractor,
+    llm: PrecomputedLLMExtractor | None = None,
 ) -> pd.DataFrame:
-    """Normalise, geocode, extract and assess every listing of ``db_path``."""
+    """Normalise, geocode, extract and assess every listing of ``db_path``.
+
+    With ``llm``, LLM answers are merged over the baseline extractor where available.
+    """
     records = []
     for listing in iter_listings(db_path):
         location = listing.location
         geo = index.resolve(location.address, location.lat, location.lon, location.raw_text)
         text = extractor.extract(listing.title, listing.description)
-        records.append(_row(listing, geo, assess(listing, geo, text, table, hilfe)))
+        used_llm = llm is not None and llm.has_answer(listing.portal, listing.listing_id)
+        if llm is not None and used_llm:
+            llm.select(listing.portal, listing.listing_id)
+            text = merge(text, llm.extract(listing.title, listing.description))
+        record = _row(listing, geo, assess(listing, geo, text, table, hilfe))
+        record.update(
+            {
+                "extractor": "llm+regex" if used_llm else extractor.name,
+                "n_features_known": len(text.mietspiegel),
+                "comprehensive_modernisation": text.comprehensive_modernisation,
+            }
+        )
+        records.append(record)
     return pd.DataFrame.from_records(records)

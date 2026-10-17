@@ -1,0 +1,41 @@
+# GPU batch job for LLM feature extraction (vLLM, Qwen2.5-14B-Instruct-AWQ).
+# Reads/writes /backup/llm (CephFS, ReadWriteMany) so it can run on any GPU node.
+# Usage: see docs/cluster.md ("LLM extraction").
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mietcheck-llm-extract
+  labels: {app: mietcheck, role: llm}
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: mietcheck, role: llm}
+    spec:
+      restartPolicy: OnFailure
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: gpu
+                    operator: In
+                    values: ["l4", "l40", "a100", "h100", "h200"]
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.8.5
+          command: ["python3", "/backup/llm/llm_batch.py", "--dir", "/backup/llm"]
+          env:
+            - {name: HF_HOME, value: /backup/hf-cache}
+          resources:
+            requests: {cpu: "4", memory: 24Gi, nvidia.com/gpu: 1, ephemeral-storage: 20Gi}
+            limits: {cpu: "8", memory: 32Gi, nvidia.com/gpu: 1, ephemeral-storage: 30Gi}
+          volumeMounts:
+            - {name: backup, mountPath: /backup}
+            - {name: dshm, mountPath: /dev/shm}
+      volumes:
+        - name: backup
+          persistentVolumeClaim: {claimName: mietcheck-backup}
+        - name: dshm
+          emptyDir: {medium: Memory, sizeLimit: 8Gi}

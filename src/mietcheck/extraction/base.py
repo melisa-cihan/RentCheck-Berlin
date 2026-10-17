@@ -20,6 +20,7 @@ class TextFeatures(BaseModel):
     year_min: int | None = None  # e.g. "Altbau" -> up to 1949
     year_max: int | None = None
     first_occupancy: bool | None = None  # "Erstbezug" (new build or after refurbishment)
+    comprehensive_modernisation: bool | None = None  # possible exemption, § 556f BGB
     mietspiegel: dict[str, bool] = Field(default_factory=dict)  # Orientierungshilfe ids
 
 

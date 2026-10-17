@@ -32,6 +32,8 @@ reference_app = typer.Typer(help="Official reference data.", no_args_is_help=Tru
 app.add_typer(reference_app, name="reference")
 geo_app = typer.Typer(help="Geodata: Wohnlage addresses and boundaries.", no_args_is_help=True)
 app.add_typer(geo_app, name="geo")
+llm_app = typer.Typer(help="LLM feature extraction on the BHT GPUs.", no_args_is_help=True)
+app.add_typer(llm_app, name="llm")
 historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", no_args_is_help=True)
 app.add_typer(historic_app, name="historic")
 
@@ -123,6 +125,9 @@ def collect(json_logs: JsonLogs = True) -> None:
 def process(
     db: Annotated[str | None, typer.Option(help="Collector DB; default: newest snapshot.")] = None,
     edition: int = 2026,
+    llm_answers: Annotated[
+        str | None, typer.Option(help="Directory with answers.jsonl from the GPU job.")
+    ] = None,
 ) -> None:
     """Normalise, geocode and assess all listings -> ``data/processed/listings.parquet``."""
     import pandas as pd
@@ -139,12 +144,18 @@ def process(
     index = WohnlageIndex(
         pd.read_parquet(settings.paths.resolve("interim") / "geo" / f"addresses_{edition}.parquet")
     )
+    from mietcheck.extraction.llm_batch_io import read_answers
+    from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor
+
+    hilfe = load_orientierungshilfe(reference / f"spanneneinordnung_{edition}.yaml")
+    llm = PrecomputedLLMExtractor(read_answers(Path(llm_answers)), hilfe) if llm_answers else None
     frame = run_process(
         db_path,
         index,
         load_table(table_path(reference, edition)),
-        load_orientierungshilfe(reference / f"spanneneinordnung_{edition}.yaml"),
+        hilfe,
         RegexExtractor(),
+        llm,
     )
     target = settings.paths.resolve("processed") / "listings.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -237,6 +248,26 @@ def validate_engine(
         f"cell equal: {(ok.official_cell == ok.our_cell).sum()} | "
         f"Wohnlage equal: {(ok.official_wohnlage == ok.our_wohnlage).sum()}"
     )
+
+
+def _llm_dir(settings: Settings) -> Path:
+    return settings.collector.resolve("backup_dir") / "llm"
+
+
+@llm_app.command("export")
+def llm_export(db: str | None = None, edition: int = 2026) -> None:
+    """Write extraction requests for new listings to the shared volume (``backup/llm``)."""
+    from mietcheck.extraction.llm_batch_io import export_requests
+    from mietcheck.processing.pipeline import iter_listings
+    from mietcheck.reference.loader import load_orientierungshilfe
+
+    settings = get_settings()
+    hilfe = load_orientierungshilfe(
+        settings.paths.resolve("reference") / f"spanneneinordnung_{edition}.yaml"
+    )
+    db_path = Path(db) if db else settings.collector.resolve("db_path")
+    count = export_requests(iter_listings(db_path), hilfe, _llm_dir(settings))
+    typer.echo(f"{count} requests -> {_llm_dir(settings)}")
 
 
 @app.command("refetch-incomplete")

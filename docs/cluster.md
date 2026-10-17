@@ -69,3 +69,24 @@ kubectl delete pod mietcheck-probe
 ```
 
 2026-10-17: cluster egress IP 141.64.3.221 (BHT). Probe results identical to the home IP.
+
+## LLM extraction (GPU batch job)
+
+Open model on the BHT GPUs, no external API: Qwen2.5-14B-Instruct-AWQ served by vLLM with
+guided JSON decoding (`scripts/llm_batch.py`, `k8s/llm-extract-job.yml`). The job reads and
+writes `/backup/llm` on the CephFS backup volume (ReadWriteMany), so it can run on any GPU
+node while the collector holds the data volume. The model cache lives in `/backup/hf-cache`.
+
+```bash
+# 1. requests for listings without an answer (runs in the collector pod)
+kubectl exec deploy/mietcheck-collector -c collector -- sh -c \
+  'cd /data/app && /data/venv/bin/mietcheck llm export'
+# 2. run the batch job (resumable: finished answers are skipped on restart)
+kubectl delete job mietcheck-llm-extract --ignore-not-found
+kubectl apply -f k8s/llm-extract-job.yml
+kubectl logs -f job/mietcheck-llm-extract
+# 3. copy answers to the laptop and use them in the pipeline
+kubectl apply -f k8s/sync-pod.yml && kubectl wait --for=condition=Ready pod/mietcheck-sync
+mkdir -p data/interim/llm && kubectl cp mietcheck-sync:/backup/llm/answers.jsonl data/interim/llm/answers.jsonl
+mietcheck process --llm-answers data/interim/llm
+```
