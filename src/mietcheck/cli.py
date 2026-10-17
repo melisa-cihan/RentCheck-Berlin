@@ -152,7 +152,7 @@ def historic_process(limit: int = 100, json_logs: JsonLogs = False) -> None:
 
 @historic_app.command("run")
 def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
-    """Enumerate, process all pending captures, back up; repeat forever (cluster)."""
+    """Process queued captures, back up, re-enumerate when drained; repeat forever (cluster)."""
     configure_logging(json_logs)
     settings = get_settings()
     cfg = settings.historic
@@ -160,7 +160,11 @@ def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
     with _historic(settings) as (repo, wayback):
         services = {s: HistoricService(s, wayback, repo) for s in cfg.sources}
         while True:
+            # Re-list the archive only when the queue is drained: listing is the heaviest
+            # request and the first to be rate-limited.
             for source, source_cfg in cfg.sources.items():
+                if repo.pending(source, 1):
+                    continue
                 repo.purge_pending_without(source, source_cfg.must_contain)
                 for prefix in source_cfg.prefixes:
                     try:
