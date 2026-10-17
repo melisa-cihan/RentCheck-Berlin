@@ -152,6 +152,93 @@ def process(
     typer.echo(f"{len(frame)} listings from {db_path.name} -> {target}")
 
 
+@app.command("validate-engine")
+def validate_engine(
+    n: int = 24,
+    seed: int = 7,
+    edition: int = 2026,
+    like_online_tool: Annotated[
+        bool, typer.Option(help="Ignore period restrictions, as the online query does.")
+    ] = False,
+) -> None:
+    """Compare our engine with the official online Mietspiegel query on ``n`` random cases."""
+    import pandas as pd
+
+    from mietcheck.domain.legal import legal_rent
+    from mietcheck.domain.models import FlatQuery, Region, Wohnlage
+    from mietcheck.geo.addresses import ParsedAddress
+    from mietcheck.geo.wohnlage_index import WohnlageIndex
+    from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
+    from mietcheck.validation.abfrageservice import (
+        ENERGY_OPTIONS,
+        PERIOD_YEARS,
+        AbfrageClient,
+        sample_cases,
+    )
+
+    configure_logging(json_logs=False)
+    settings = get_settings()
+    reference = settings.paths.resolve("reference")
+    table = load_table(table_path(reference, edition))
+    hilfe = load_orientierungshilfe(reference / f"spanneneinordnung_{edition}.yaml")
+    engine_hilfe = hilfe.model_copy(update={"enforce_periods": not like_online_tool})
+    addresses = pd.read_parquet(
+        settings.paths.resolve("interim") / "geo" / f"addresses_{edition}.parquet"
+    )
+    index = WohnlageIndex(addresses)
+    client = AbfrageClient(PoliteClient(settings.user_agent, 30, 2, 4), hilfe)
+    energy_ids = {fid for ids in ENERGY_OPTIONS.values() for fid in ids}
+    rows = []
+    for case in sample_cases(addresses, hilfe, n, seed):
+        try:
+            official = client.query(case)
+        except (LookupError, ValueError, httpx.HTTPError) as exc:
+            rows.append({**case.model_dump(), "error": str(exc)})
+            continue
+        geo = index.resolve(ParsedAddress(street=case.street, number=str(case.number)))
+        features: dict[str, bool | None] = {fid: False for fid in hilfe.all_feature_ids()}
+        features.update({fid: True for fid in case.features + ENERGY_OPTIONS[case.energy_option]})
+        for fid in energy_ids - set(ENERGY_OPTIONS[case.energy_option]):
+            features[fid] = False
+        year = PERIOD_YEARS[case.period]
+        query = FlatQuery(
+            area_m2=case.area_m2,
+            year_min=year,
+            year_max=year,
+            wohnlagen=frozenset({Wohnlage(official.wohnlage)}),
+            regions=frozenset({Region(official.region)}),
+            wendewohnung=False,
+            features=features,
+        )
+        ours = legal_rent(query, table, engine_hilfe)
+        cell = ours.cells[0] if len(ours.cells) == 1 else None
+        rows.append(
+            {
+                **case.model_dump(exclude={"features"}),
+                "n_features": len(case.features),
+                "official_wohnlage": official.wohnlage,
+                "our_wohnlage": "/".join(sorted(w.value for w in geo.wohnlagen)),
+                "official_cell": f"{official.lower:.2f}/{official.mean:.2f}/{official.upper:.2f}",
+                "our_cell": f"{cell.lower:.2f}/{cell.mean:.2f}/{cell.upper:.2f}" if cell else None,
+                "official_ovm": official.ovm,
+                "our_ovm": round(ours.ovm.low, 2) if ours.ovm else None,
+            }
+        )
+    frame = pd.DataFrame(rows)
+    mode = "online_mode" if like_online_tool else "brochure_mode"
+    target = settings.paths.resolve("processed") / f"validation_abfrageservice_{mode}.csv"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(target, index=False)
+    ok = frame.dropna(subset=["our_ovm"])
+    typer.echo(frame.drop(columns=["street", "number"], errors="ignore").to_string())
+    typer.echo(
+        f"\n{len(ok)}/{len(frame)} compared | OVM equal (±0.01): "
+        f"{((ok.official_ovm - ok.our_ovm).abs() <= 0.01).sum()} | "
+        f"cell equal: {(ok.official_cell == ok.our_cell).sum()} | "
+        f"Wohnlage equal: {(ok.official_wohnlage == ok.our_wohnlage).sum()}"
+    )
+
+
 @app.command("refetch-incomplete")
 def refetch_incomplete(portal: str = "kleinanzeigen", required_key: str = "details") -> None:
     """Queue detail pages again whose stored content lacks ``required_key``."""

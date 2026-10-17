@@ -30,8 +30,14 @@ class Feature(BaseModel):
     exclusive_with: str | None = None
     note: str | None = None
 
-    def applies_to(self, cell: MietspiegelCell) -> bool:
-        """Whether the feature counts for the construction period of ``cell``."""
+    def applies_to(self, cell: MietspiegelCell, enforce_periods: bool = True) -> bool:
+        """Whether the feature counts for the construction period of ``cell``.
+
+        ``enforce_periods=False`` mimics the official online query, which (as of 10/2026)
+        ignores the period restrictions printed in the brochure.
+        """
+        if not enforce_periods:
+            return True
         if self.max_year is not None and (cell.period_to is None or cell.period_to > self.max_year):
             return False
         if self.min_year is not None and (
@@ -64,6 +70,7 @@ class Orientierungshilfe(BaseModel):
     group_weight: float
     groups: dict[str, FeatureGroup]
     energy: EnergyRules
+    enforce_periods: bool = True  # brochure rule; False = behave like the online query
 
     def all_feature_ids(self) -> set[str]:
         """Ids of every feature in every group."""
@@ -92,8 +99,7 @@ def _energy_flags(
         if feature.kind != "energy" or feature.threshold is None:
             continue
         if value is None:
-            flags[feature.id] = None
-            continue
+            continue  # no value: keep whatever the caller knows about the checkbox
         threshold = feature.threshold * factor
         hit = value > threshold if feature.direction == "above" else value < threshold
         if feature.direction == "above" and energy.monument and rules.monument_ignores_minus:
@@ -103,14 +109,17 @@ def _energy_flags(
 
 
 def _count(
-    features: list[Feature], values: dict[str, bool | None], cell: MietspiegelCell
+    features: list[Feature],
+    values: dict[str, bool | None],
+    cell: MietspiegelCell,
+    enforce_periods: bool = True,
 ) -> tuple[int, int]:
     """Return (known true, additionally possible) counts of the applicable features.
 
     The insulation/heating item and the energy items of the same direction are alternatives
     (section 10.4 A): the block counts as many checkboxes as the better of the two options.
     """
-    applicable = [f for f in features if f.applies_to(cell)]
+    applicable = [f for f in features if f.applies_to(cell, enforce_periods)]
     regular = [f for f in applicable if f.kind != "energy" and not f.exclusive_with]
     alternatives = [f for f in applicable if f.kind == "energy" or f.exclusive_with]
 
@@ -132,11 +141,14 @@ def _sign(value: int) -> int:
 
 
 def group_score_range(
-    group: FeatureGroup, values: dict[str, bool | None], cell: MietspiegelCell
+    group: FeatureGroup,
+    values: dict[str, bool | None],
+    cell: MietspiegelCell,
+    enforce_periods: bool = True,
 ) -> tuple[int, int]:
     """Smallest and largest possible group result (-1, 0 or +1) given unknown features."""
-    plus_true, plus_possible = _count(group.plus, values, cell)
-    minus_true, minus_possible = _count(group.minus, values, cell)
+    plus_true, plus_possible = _count(group.plus, values, cell, enforce_periods)
+    minus_true, minus_possible = _count(group.minus, values, cell, enforce_periods)
     lowest = _sign(plus_true - (minus_true + minus_possible))
     highest = _sign((plus_true + plus_possible) - minus_true)
     return lowest, highest
@@ -159,7 +171,7 @@ def ovm_interval(
     low_sum = high_sum = 0
     for group in hilfe.groups.values():
         values = {**features, **_energy_flags(group, hilfe.energy, energy)}
-        low, high = group_score_range(group, values, cell)
+        low, high = group_score_range(group, values, cell, hilfe.enforce_periods)
         low_sum += low
         high_sum += high
     return Interval(

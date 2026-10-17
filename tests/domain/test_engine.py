@@ -257,3 +257,16 @@ def test_decentral_hot_water_adds_surcharge(
     without = ovm_interval(cell, hilfe, features, EnergyInput(kwh=130, includes_hot_water=False))
     assert with_hot_water.low == cell.mean
     assert without.low < cell.mean
+
+
+def test_online_tool_mode_ignores_period_restrictions(
+    table: MietspiegelTable, hilfe: Orientierungshilfe
+) -> None:
+    new_cell = table.cell("einfach", 64)  # 2016-2019
+    values = _known_features(hilfe, {"kue_hochwertiger_boden"})  # brochure: only up to 2009
+    brochure = ovm_interval(new_cell, hilfe, values, EnergyInput(kwh=130))
+    online = ovm_interval(
+        new_cell, hilfe.model_copy(update={"enforce_periods": False}), values, EnergyInput(kwh=130)
+    )
+    assert brochure.low == new_cell.mean
+    assert online.low > new_cell.mean

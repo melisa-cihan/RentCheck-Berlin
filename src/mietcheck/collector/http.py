@@ -62,6 +62,7 @@ class PoliteClient:
         headers: Mapping[str, str] | None = None,
         params: Mapping[str, Any] | None = None,
         json: Any = None,
+        data: Mapping[str, Any] | None = None,
     ) -> httpx.Response:
         """Send a throttled request, retrying transient failures.
 
@@ -75,7 +76,7 @@ class PoliteClient:
                 self._client.cookies.clear()
             try:
                 response = self._client.request(
-                    method, url, headers=headers, params=params, json=json
+                    method, url, headers=headers, params=params, json=json, data=data
                 )
             except httpx.TransportError as exc:
                 if attempt == MAX_ATTEMPTS:
