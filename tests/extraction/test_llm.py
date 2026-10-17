@@ -144,3 +144,11 @@ def test_export_never_drops_open_requests(tmp_path: Path, hilfe) -> None:  # typ
     assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == N_PARTS
     assert export_requests([], hilfe, tmp_path) == 0  # e.g. an empty database backup
     assert len((tmp_path / "requests.jsonl").read_text().splitlines()) == N_PARTS
+
+
+def test_requests_of_old_prompt_layout_are_dropped(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
+    legacy = {"key": "immoscout:9", "text_hash": "x", "system": "s", "user": "u"}
+    (tmp_path / "requests.jsonl").write_text(json.dumps(legacy) + "\n")
+    export_requests([_listing("1", LONG)], hilfe, tmp_path)
+    keys = [json.loads(x)["key"] for x in (tmp_path / "requests.jsonl").read_text().splitlines()]
+    assert "immoscout:9" not in keys and len(keys) == N_PARTS

@@ -108,7 +108,12 @@ def export_requests(
                 ),
             }
             changed += 1
-    open_requests = {k: r for k, r in requests.items() if answered.get(k) != r.get("text_hash")}
+    # Requests built for a prompt layout that no longer exists cannot be answered: drop them.
+    open_requests = {
+        k: r
+        for k, r in requests.items()
+        if answered.get(k) != r.get("text_hash") and r.get("schema_id") in parts
+    }
     tmp = path.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as fh:
         for request in open_requests.values():
