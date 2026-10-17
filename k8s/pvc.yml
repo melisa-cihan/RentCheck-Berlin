@@ -1,0 +1,23 @@
+# Data volume (SQLite DB, status file) and a separate backup volume on a different
+# storage class, so a single volume failure does not lose the collected data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mietcheck-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: cephcsi
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mietcheck-backup
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: shared
+  resources:
+    requests:
+      storage: 20Gi

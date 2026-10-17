@@ -1,0 +1,57 @@
+# Long-running collector. Code lives on the data volume under /data/app (synced with
+# scripts/deploy_code.sh); dependencies are installed into /data/venv on first start.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mietcheck-collector
+  labels: {app: mietcheck, role: collector}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO volume + SQLite: never two writers
+  selector:
+    matchLabels: {app: mietcheck, role: collector}
+  template:
+    metadata:
+      labels: {app: mietcheck, role: collector}
+    spec:
+      nodeSelector:
+        gpu: "false"
+      containers:
+        - name: collector
+          image: python:3.11-slim
+          workingDir: /data/app
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              until [ -f pyproject.toml ]; do echo "waiting for code (scripts/deploy_code.sh)"; sleep 10; done
+              if [ ! -x /data/venv/bin/mietcheck ] || [ pyproject.toml -nt /data/venv/.installed ]; then
+                python -m venv /data/venv
+                /data/venv/bin/pip install --no-cache-dir -q -e .
+                touch /data/venv/.installed
+              fi
+              exec /data/venv/bin/mietcheck collect --json-logs
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: MIETCHECK_CONTACT_EMAIL
+              valueFrom:
+                secretKeyRef: {name: mietcheck-env, key: MIETCHECK_CONTACT_EMAIL, optional: true}
+          resources:
+            requests: {cpu: "250m", memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          livenessProbe:          # status.json is rewritten every minute by the main loop
+            exec:
+              command: ["/bin/sh", "-c", "test $(( $(date +%s) - $(stat -c %Y /data/app/data/raw/status.json) )) -lt 600"]
+            initialDelaySeconds: 300
+            periodSeconds: 120
+            failureThreshold: 3
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: backup, mountPath: /data/app/data/backup}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: mietcheck-data}
+        - name: backup
+          persistentVolumeClaim: {claimName: mietcheck-backup}

@@ -19,3 +19,20 @@ cp .env.example .env
 ```bash
 make probe
 ```
+
+## Collection
+
+```bash
+mietcheck crawl --portal immoscout --max-pages 2 --details 5   # one-off local run
+mietcheck collect                                             # long-running loop
+mietcheck status
+```
+
+Production collection runs on the BHT Kubernetes cluster, see `docs/cluster.md`.
+
+## Credits
+
+- Portal access patterns (ImmoScout24 mobile API endpoints, Livewire structure of
+  inberlinwohnen.de) were learned from [Fredy](https://github.com/orangecoding/fredy) by
+  Christian Kellner (Apache-2.0 with Commons Clause and attribution clause). No Fredy code is
+  included; this project reimplements the access in Python.

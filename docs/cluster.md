@@ -1,0 +1,71 @@
+# BHT cluster deployment
+
+Namespace `ggyv9412`, kube context `oidc_ds_cluster`. Requires the BHT VPN (FortiClient).
+
+## Resources
+
+| Object | File | Purpose |
+|---|---|---|
+| PVC `mietcheck-data` (20 Gi, `cephcsi`, RWO) | `k8s/pvc.yml` | code (`/data/app`), venv (`/data/venv`), SQLite DB + `status.json` |
+| PVC `mietcheck-backup` (20 Gi, `shared`/CephFS, RWX) | `k8s/pvc.yml` | daily DB backups (7 kept), separate storage backend |
+| Deployment `mietcheck-collector` | `k8s/collector-deployment.yml` | `mietcheck collect`, one replica, CPU node (`gpu=false`) |
+| Pod `mietcheck-sync` | `k8s/sync-pod.yml` | read backups without touching the collector |
+| Pod `mietcheck-probe` | `k8s/probe-pod.yml` | one-off source probes from the cluster IP |
+
+No image registry is needed: the pod runs stock `python:3.11-slim`, code is copied onto the
+data volume, and dependencies are installed into a venv on the volume when `pyproject.toml`
+changes.
+
+## Robustness
+
+- `strategy: Recreate` + one replica → never two SQLite writers.
+- Kubernetes restarts the container on crash or node loss; state is on the PVC.
+- Liveness probe: `status.json` must be younger than 10 min (main loop rewrites it every minute).
+- Each portal runs in its own thread; an exception in one cycle is logged and retried after 60 s.
+- `status.json` sets `alert_no_new_listings: true` (and logs `alert.no_new_listings`) when no new
+  listing arrived in 6 h.
+- Gaps are visible afterwards from the `runs` table (one row per crawl/detail run).
+
+## Common commands
+
+```bash
+# first-time setup
+kubectl apply -f k8s/pvc.yml
+kubectl apply -f k8s/collector-deployment.yml
+scripts/deploy_code.sh                       # copies code, restarts, waits for rollout
+
+# update code
+scripts/deploy_code.sh
+
+# logs / status
+kubectl logs deployment/mietcheck-collector -f
+kubectl exec deploy/mietcheck-collector -- cat /data/app/data/raw/status.json
+kubectl exec deploy/mietcheck-collector -- /data/venv/bin/mietcheck status
+
+# restart / stop / start
+kubectl rollout restart deployment/mietcheck-collector
+kubectl scale deployment/mietcheck-collector --replicas=0
+kubectl scale deployment/mietcheck-collector --replicas=1
+
+# copy data to the laptop (consistent online backup, collector keeps running)
+scripts/pull_data.sh                         # -> data/snapshots/mietcheck-<UTC>.db
+
+# backups
+kubectl apply -f k8s/sync-pod.yml
+kubectl exec mietcheck-sync -- ls -l /backup
+kubectl cp mietcheck-sync:/backup/<file>.db data/snapshots/<file>.db
+kubectl delete pod mietcheck-sync
+```
+
+## Probing from the cluster
+
+```bash
+kubectl apply -f k8s/probe-pod.yml
+kubectl wait --for=condition=Ready pod/mietcheck-probe
+COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude .git --exclude data . |
+  kubectl exec -i mietcheck-probe -- sh -c 'mkdir -p /app && tar xzf - -C /app'
+kubectl exec mietcheck-probe -- sh -c 'cd /app && pip install -q -e . && python scripts/probe_sources.py --label cluster'
+kubectl delete pod mietcheck-probe
+```
+
+2026-10-17: cluster egress IP 141.64.3.221 (BHT). Probe results identical to the home IP.

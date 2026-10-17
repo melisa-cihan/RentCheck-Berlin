@@ -3,18 +3,19 @@
 Status of every external source. Probes: `python scripts/probe_sources.py --label <where>`;
 raw results in `data/raw/probes/<label>.jsonl`.
 
-Probe date: 2026-10-17, from home IP (`--label local`). Cluster probe pending (VPN needed).
+Probe date: 2026-10-17, from home IP (`--label local`) and BHT cluster (`--label cluster`,
+egress 141.64.3.221). Results identical.
 
 ## Current listings
 
-| Source | Access | Probe (home IP) | Notes |
-|---|---|---|---|
-| ImmoScout24 web search | HTML | **401 blocked** | Bot protection on plain requests. |
-| ImmoScout24 mobile API | JSON (undocumented, reverse-engineered by Fredy) | not probed | Needs app User-Agent impersonation. Decision pending, see `decisions.md`. |
-| Immowelt | HTML | 200 ok | Candidate for own adapter. |
-| Kleinanzeigen | HTML | 200 ok | Candidate for own adapter. |
-| WG-Gesucht (flats) | HTML | 200, captcha marker in page | Listing markup not found in response → treat as blocked until verified. |
-| inberlinwohnen.de | HTML | 200 ok | Municipal landlords, control group. |
+| Source | Access | Status | Volume (2026-10-17) | Collected fields |
+|---|---|---|---|---|
+| ImmoScout24 web | HTML | 401 blocked | – | – |
+| ImmoScout24 mobile API | JSON, undocumented (route from Fredy) | **collecting** | 4,370 active, 88 pages × 50 | search: total rent, m², rooms, address, lat/lon, private flag; exposé: Kaltmiete, Nebenkosten, heating, construction year, condition, equipment, floor, PLZ, district, descriptions |
+| Immowelt | HTML search page | **collecting, page 1 only** | ~6,300 active | Kaltmiete, rooms, m², floor, energy class, street address, teaser. Paging backend and exposés are behind DataDome (403 + captcha) → not reachable, no workaround. |
+| Kleinanzeigen | HTML | **collecting** | 50 pages × ~27 (portal limit) | search: price, m², rooms, PLZ; detail: all attributes, tags, description, street, private/commercial |
+| inberlinwohnen.de | HTML (Livewire JSON) | **collecting** | 457 flats, 46 pages | Nettokaltmiete, Nebenkosten, construction year, area, rooms, floor, energy value, exact address + lat/lon, company, WBS hint |
+| WG-Gesucht (flats) | HTML | blocked (captcha page, no listing markup) | – | – |
 
 ## Reference / geo / finance
 
