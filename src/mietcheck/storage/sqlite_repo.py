@@ -199,6 +199,27 @@ class ListingRepository:
                 (MAX_DETAIL_ATTEMPTS, portal, listing_id),
             )
 
+    def reset_details(self, portal: str, listing_ids: list[str]) -> int:
+        """Mark details of ``listing_ids`` as pending again (e.g. after a parser fix)."""
+        with self._tx() as conn:
+            conn.executemany(
+                """UPDATE listings SET detail_status = 'pending', detail_attempts = 0
+                   WHERE portal = ? AND listing_id = ?""",
+                [(portal, i) for i in listing_ids],
+            )
+        return len(listing_ids)
+
+    def incomplete_details(self, portal: str, required_key: str) -> list[str]:
+        """Listing ids whose stored detail content has an empty ``required_key``."""
+        rows = self._conn.execute(
+            "SELECT listing_id, content_gz FROM details WHERE portal = ?", (portal,)
+        )
+        return [
+            listing_id
+            for listing_id, blob in rows
+            if not json.loads(gzip.decompress(blob)).get(required_key)
+        ]
+
     def load_detail(self, portal: str, listing_id: str) -> dict[str, Any] | None:
         """Return stored detail content, or ``None``."""
         row = self._conn.execute(

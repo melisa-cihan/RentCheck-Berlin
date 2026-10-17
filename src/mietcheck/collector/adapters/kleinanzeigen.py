@@ -26,6 +26,7 @@ class KleinanzeigenAdapter(PortalAdapter):
     """Berlin rental flats from Kleinanzeigen (HTML)."""
 
     name = "kleinanzeigen"
+    stateless_http = True
 
     def search_page(self, page: int) -> SearchPage:
         """Return one result page (~25 listings)."""
@@ -40,6 +41,11 @@ class KleinanzeigenAdapter(PortalAdapter):
         return ListingDetail(
             portal=self.name, listing_id=stub.listing_id, content=parse_detail(tree)
         )
+
+    @staticmethod
+    def detail_is_complete(detail: ListingDetail) -> bool:
+        """The attribute list is missing when the portal serves an unknown page variant."""
+        return bool(detail.content.get("details"))
 
     def _to_stub(self, article: LexborNode) -> ListingStub:
         # The card markup uses generated utility classes only, so fields are read from the

@@ -42,13 +42,17 @@ def _services(
     settings: Settings, portals: list[str]
 ) -> Iterator[tuple[ListingRepository, list[CollectionService]]]:
     _check_portals(portals)
-    client = _client(settings)
     repo = ListingRepository(settings.collector.resolve("db_path"))
     try:
-        yield repo, [CollectionService(ADAPTERS[p](client), repo) for p in portals]
+        yield (
+            repo,
+            [
+                CollectionService(ADAPTERS[p](_client(settings, ADAPTERS[p].stateless_http)), repo)
+                for p in portals
+            ],
+        )
     finally:
         repo.close()
-        client.close()
 
 
 def _check_portals(portals: list[str]) -> None:
@@ -57,12 +61,13 @@ def _check_portals(portals: list[str]) -> None:
         raise typer.BadParameter(f"unknown portal(s): {', '.join(sorted(unknown))}")
 
 
-def _client(settings: Settings) -> PoliteClient:
+def _client(settings: Settings, stateless: bool = False) -> PoliteClient:
     return PoliteClient(
         settings.user_agent,
         settings.http.timeout_s,
         settings.http.min_delay_s,
         settings.http.max_delay_s,
+        stateless=stateless,
     )
 
 
@@ -71,7 +76,10 @@ def _worker_factory(settings: Settings, portal: str) -> Callable[[], PortalWorke
 
     def build() -> PortalWorker:
         repo = ListingRepository(settings.collector.resolve("db_path"))
-        service = CollectionService(ADAPTERS[portal](_client(settings)), repo)
+        adapter_cls = ADAPTERS[portal]
+        service = CollectionService(
+            adapter_cls(_client(settings, adapter_cls.stateless_http)), repo
+        )
         return PortalWorker(service, repo, settings.collector)
 
     return build
@@ -106,6 +114,18 @@ def collect(json_logs: JsonLogs = True) -> None:
     factories = [_worker_factory(settings, p) for p in portals]
     try:
         CollectorLoop(factories, repo, settings.collector).run_forever()
+    finally:
+        repo.close()
+
+
+@app.command("refetch-incomplete")
+def refetch_incomplete(portal: str = "kleinanzeigen", required_key: str = "details") -> None:
+    """Queue detail pages again whose stored content lacks ``required_key``."""
+    settings = get_settings()
+    repo = ListingRepository(settings.collector.resolve("db_path"))
+    try:
+        ids = repo.incomplete_details(portal, required_key)
+        typer.echo(f"{portal}: {repo.reset_details(portal, ids)} detail pages queued again")
     finally:
         repo.close()
 

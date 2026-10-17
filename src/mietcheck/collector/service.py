@@ -12,6 +12,7 @@ from mietcheck.collector.errors import CollectorError, ParseError, PortalBlocked
 from mietcheck.storage.sqlite_repo import ListingRepository
 
 log = structlog.get_logger(__name__)
+INCOMPLETE_ALERT_SHARE = 0.5
 
 
 @dataclass(frozen=True)
@@ -87,7 +88,7 @@ class CollectionService:
         if not self._adapter.has_details:
             return CrawlResult(pages=0, seen=0, new=0, status="ok")
         run_id = self._repo.start_run(self.portal, "details")
-        done = errors = 0
+        done = errors = incomplete = 0
         status, message = "ok", None
         for stub in self._repo.pending_details(self.portal, limit):
             try:
@@ -108,6 +109,10 @@ class CollectionService:
             if detail is not None:
                 self._repo.save_detail(detail)
                 done += 1
+                incomplete += not self._adapter.detail_is_complete(detail)
+        if done and incomplete / done > INCOMPLETE_ALERT_SHARE:
+            message = f"{incomplete}/{done} detail pages without structured fields (layout change?)"
+            log.error("details.incomplete", portal=self.portal, incomplete=incomplete, done=done)
         self._repo.finish_run(
             run_id, status=status, seen=done + errors, new=done, errors=errors, message=message
         )

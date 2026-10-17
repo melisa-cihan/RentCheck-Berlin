@@ -17,6 +17,7 @@ class PortalAdapter(ABC):
 
     name: str
     has_details: bool = True
+    stateless_http: bool = False  # see PoliteClient
 
     def __init__(self, client: PoliteClient) -> None:
         self._client = client
@@ -28,3 +29,8 @@ class PortalAdapter(ABC):
     def fetch_detail(self, stub: ListingStub) -> ListingDetail | None:
         """Return the detail content of ``stub``; ``None`` when the portal has no detail step."""
         return None
+
+    @staticmethod
+    def detail_is_complete(detail: ListingDetail) -> bool:
+        """Whether a parsed detail page contains the structured fields we expect."""
+        return bool(detail.content)

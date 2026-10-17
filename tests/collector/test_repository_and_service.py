@@ -100,3 +100,35 @@ def test_backup_creates_readable_copy(repo: ListingRepository, tmp_path) -> None
     copy = ListingRepository(target)
     assert copy.stats()["portals"]["fake"]["listings"] == 1
     copy.close()
+
+
+def test_stateless_client_drops_cookies(make_client: Callable[..., PoliteClient]) -> None:
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("cookie"))
+        return httpx.Response(200, text="ok", headers={"set-cookie": "variant=new; Path=/"})
+
+    transport = httpx.MockTransport(handler)
+    stateless = PoliteClient("t", 5, 0, 0, client=httpx.Client(transport=transport), stateless=True)
+    stateless.get("https://example.org/a")
+    stateless.get("https://example.org/b")
+    assert seen == [None, None]
+
+
+def test_incomplete_details_are_flagged_and_requeued(repo: ListingRepository) -> None:
+    class EmptyDetails(FakeAdapter):
+        @staticmethod
+        def detail_is_complete(detail: ListingDetail) -> bool:
+            return False
+
+    service = CollectionService(EmptyDetails([[_stub("1"), _stub("2")]]), repo)
+    service.crawl(1, stop_when_known=False)
+    service.fetch_details(10)
+    run = repo.stats()["last_runs"]["fake/details"]
+    assert "without structured fields" in run["message"]
+
+    ids = repo.incomplete_details("fake", "missing_key")
+    assert sorted(ids) == ["1", "2"]
+    assert repo.reset_details("fake", ids) == 2
+    assert len(repo.pending_details("fake", 10)) == 2

@@ -25,7 +25,11 @@ BACKOFF_BASE_S = 5.0
 
 
 class PoliteClient:
-    """Thin wrapper around :class:`httpx.Client` with throttling and retries."""
+    """Thin wrapper around :class:`httpx.Client` with throttling and retries.
+
+    ``stateless=True`` drops cookies before every request (like plain ``curl``). Kleinanzeigen
+    assigns a 10x larger page variant via cookie; stateless requests get the compact one.
+    """
 
     def __init__(
         self,
@@ -34,7 +38,9 @@ class PoliteClient:
         min_delay_s: float,
         max_delay_s: float,
         client: httpx.Client | None = None,
+        stateless: bool = False,
     ) -> None:
+        self._stateless = stateless
         self._min_delay_s = min_delay_s
         self._max_delay_s = max_delay_s
         self._last_request = 0.0
@@ -65,6 +71,8 @@ class PoliteClient:
         """
         for attempt in range(1, MAX_ATTEMPTS + 1):
             self._throttle()
+            if self._stateless:
+                self._client.cookies.clear()
             try:
                 response = self._client.request(
                     method, url, headers=headers, params=params, json=json
