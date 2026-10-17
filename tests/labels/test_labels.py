@@ -72,3 +72,33 @@ def test_silver_answers_become_label_rows(tmp_path: Path) -> None:
     assert (row["furnished"], row["whg_kein_balkon"], row["kue_einbaukueche"]) == ("ja", "nein", "")
     assert row["year_built"] == "1910" and row["annotator"] == "qwen72b"
     assert set(schema()["required"]) == {*LABEL_FIELDS, "year_built"}
+
+
+def test_corrections_are_applied_and_validated(tmp_path: Path) -> None:
+    import pytest
+
+    from mietcheck.labels.review import append_corrections, apply_corrections, read_corrections
+
+    labels = {("immoscout", "1"): {"portal": "immoscout", "listing_id": "1", "furnished": "ja"}}
+    path = tmp_path / "corrections.csv"
+    append_corrections(
+        path,
+        [
+            {
+                "portal": "immoscout",
+                "listing_id": "1",
+                "field": "furnished",
+                "value": "",
+                "reason": "only fitted kitchen",
+            }
+        ],
+    )
+    reviewed = apply_corrections(labels, read_corrections(path))
+    assert reviewed[("immoscout", "1")]["furnished"] == ""
+    assert reviewed[("immoscout", "1")]["annotator"] == "reviewed"
+    assert labels[("immoscout", "1")]["furnished"] == "ja"  # input unchanged
+    with pytest.raises(ValueError):
+        apply_corrections(
+            labels,
+            [{"portal": "x", "listing_id": "9", "field": "furnished", "value": "ja", "reason": ""}],
+        )

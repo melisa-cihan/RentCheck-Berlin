@@ -333,6 +333,24 @@ def labels_silver_import(answers: str = "data/labels/silver/answers.jsonl") -> N
     typer.echo(f"{len(rows)} silver labels -> labels_{ANNOTATOR}.csv")
 
 
+@labels_app.command("review-apply")
+def labels_review_apply() -> None:
+    """Build labels_reviewed.csv = silver labels + review_corrections.csv."""
+    from mietcheck.labels.review import (
+        REVIEWED_ANNOTATOR,
+        apply_corrections,
+        read_corrections,
+    )
+    from mietcheck.labels.schema import read_labels, write_labels
+    from mietcheck.labels.silver import ANNOTATOR
+
+    labels_dir = get_settings().paths.resolve("raw").parent / "labels"
+    corrections = read_corrections(labels_dir / "review_corrections.csv")
+    reviewed = apply_corrections(read_labels(labels_dir / f"labels_{ANNOTATOR}.csv"), corrections)
+    write_labels(labels_dir / f"labels_{REVIEWED_ANNOTATOR}.csv", reviewed)
+    typer.echo(f"{len(reviewed)} listings, {len(corrections)} corrections applied")
+
+
 @labels_app.command("evaluate")
 def labels_evaluate(
     annotator: str = "melisa",
