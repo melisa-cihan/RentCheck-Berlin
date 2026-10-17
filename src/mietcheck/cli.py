@@ -29,6 +29,8 @@ log = structlog.get_logger(__name__)
 app = typer.Typer(help="MietCheck Berlin pipeline.", no_args_is_help=True)
 reference_app = typer.Typer(help="Official reference data.", no_args_is_help=True)
 app.add_typer(reference_app, name="reference")
+geo_app = typer.Typer(help="Geodata: Wohnlage addresses and boundaries.", no_args_is_help=True)
+app.add_typer(geo_app, name="geo")
 historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", no_args_is_help=True)
 app.add_typer(historic_app, name="historic")
 
@@ -242,6 +244,73 @@ def reference_build(edition: list[int] = [2026]) -> None:  # noqa: B006
         target = table_path(settings.paths.resolve("reference"), year)
         write_table_csv(rows, target)
         typer.echo(f"{year}: {len(rows)} cells from {source.name} -> {target.name}")
+
+
+WOHNLAGE_WFS = "https://gdi.berlin.de/services/wfs/wohnlagenadr{edition}"
+
+
+@geo_app.command("wohnlage")
+def geo_wohnlage(edition: int = 2026) -> None:
+    """Download all Wohnlage addresses of an edition to ``data/raw/geo/``."""
+    import pandas as pd
+
+    from mietcheck.geo.wfs import iter_features
+
+    configure_logging(json_logs=False)
+    settings = get_settings()
+    client = PoliteClient(settings.user_agent, 120, 1, 2)
+    try:
+        url = WOHNLAGE_WFS.format(edition=edition)
+        type_name = f"wohnlagenadr{edition}:wohnlagenadr{edition}"
+        frame = pd.DataFrame(iter_features(client, url, type_name))
+    finally:
+        client.close()
+    target = settings.paths.resolve("raw") / "geo" / f"wohnlage_{edition}.parquet"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_parquet(target, index=False)
+    typer.echo(f"{len(frame)} addresses -> {target}")
+    typer.echo(frame["wol"].value_counts().to_string())
+    typer.echo(frame["stadtteil"].value_counts(dropna=False).to_string())
+
+
+@geo_app.command("boundaries")
+def geo_boundaries() -> None:
+    """Download Ortsteile, Bezirke and LOR boundaries to ``data/raw/geo/``."""
+    from mietcheck.geo.boundaries import LAYERS, download_layer
+
+    settings = get_settings()
+    client = PoliteClient(settings.user_agent, 120, 1, 2)
+    try:
+        for name in LAYERS:
+            typer.echo(
+                f"{name} -> {download_layer(client, name, settings.paths.resolve('raw') / 'geo')}"
+            )
+    finally:
+        client.close()
+
+
+@geo_app.command("addresses")
+def geo_addresses(edition: int = 2026) -> None:
+    """Join Ortsteil and LOR ids onto the Wohnlage addresses (``data/interim/geo/``)."""
+    import geopandas as gpd
+    import pandas as pd
+
+    from mietcheck.geo.boundaries import enrich_addresses
+
+    settings = get_settings()
+    raw = settings.paths.resolve("raw") / "geo"
+    enriched = enrich_addresses(
+        pd.read_parquet(raw / f"wohnlage_{edition}.parquet"),
+        gpd.read_file(raw / "ortsteile.geojson"),
+        gpd.read_file(raw / "lor_planungsraeume.geojson"),
+    )
+    target = settings.paths.resolve("interim") / "geo" / f"addresses_{edition}.parquet"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    enriched.to_parquet(target, index=False)
+    missing = enriched["ortsteil"].isna().sum(), enriched["plr_id"].isna().sum()
+    typer.echo(
+        f"{len(enriched)} addresses -> {target} (no Ortsteil: {missing[0]}, no LOR: {missing[1]})"
+    )
 
 
 if __name__ == "__main__":

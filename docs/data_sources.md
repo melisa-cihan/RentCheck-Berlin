@@ -21,9 +21,9 @@ egress 141.64.3.221). Results identical.
 
 | Source | URL | Probe | Notes |
 |---|---|---|---|
-| Mietspiegel Berlin | https://mietspiegel.berlin.de/ | 200 ok | PDF/table download next. |
-| Wohnlage WFS 2015 | https://gdi.berlin.de/services/wfs/wohnlagenadr2015 | 200 ok (GetCapabilities) | 2026 layer still to find. |
-| GDI GeoNetwork search API | https://gdi.berlin.de/geonetwork/ | 404 on `/srv/api/search/records/_search` | Find correct catalogue endpoint. |
+| **Wohnlage 2026 WFS** | https://gdi.berlin.de/services/wfs/wohnlagenadr2026 | **downloaded** (`mietcheck geo wohnlage`) | 400,505 addresses: street, house number, PLZ, Bezirk, LOR Planungsraum name, Wohnlage, `stadtteil` = Ost/West exactly as defined by the Mietspiegel (old district borders, West-Staaken = Ost). Also used as official geocoder. |
+| Ortsteile, Bezirke, LOR 2021 (PLR, BZR) | `gdi.berlin.de/services/wfs/alkis_ortsteile`, `alkis_bezirke`, `lor_2021` | **downloaded** (`mietcheck geo boundaries`) | 97 Ortsteile, 542 Planungsräume; joined onto every address (`mietcheck geo addresses`). |
+| Mietspiegel PDFs 2017–2026 | mietspiegel.berlin.de (brochure, table, street directory) | **downloaded** (`mietcheck reference download`) | 2026 parsed (189 cells). Older editions use a grid layout, parser pending. |
 | ODIS PLZ | https://daten.odis-berlin.de/de/dataset/plz/ | 200 ok | |
 | Nominatim | https://nominatim.openstreetmap.org/ | 200 ok | Max 1 req/s, cache. |
 | Bundesbank SDMX | https://api.statistiken.bundesbank.de/rest/data/BBIM1/... | 200 ok (CSV) | Mortgage rates. |
@@ -36,3 +36,17 @@ egress 141.64.3.221). Results identical.
 | Wayback Machine – ImmoScout Berlin rental **search pages** | CDX + `id_` snapshots | **collecting** (`mietcheck historic run`) | Distinct 200 captures of `/Suche/S-T/Wohnung-Miete/Berlin/Berlin*`: 2011: 762, 2012: 2,947, 2013: 1,215, 2014: 3,330, 2015: 5,272, 2016: 2,668, 2017–2023: ~100. 20 listings per page: Kaltmiete, m², rooms, street address, tags (Balkon, EBK …). Three layouts (≤2013, 2014–15, 2016) each have a parser. Covers the introduction of the Berlin Mietpreisbremse (1 June 2015). |
 | Wayback Machine – ImmoScout exposés | CDX | not usable | Captures since 2023 share one digest (~3.5 KB) = archived bot-challenge page. |
 | Wayback Machine – Kleinanzeigen / Immowelt search | CDX | too sparse | < 120 captures per year → not collected. |
+
+## Geo match quality (snapshot 2026-10-17, 6,146 listings)
+
+| Portal | exact address | Wohnlage uniquely known |
+|---|---|---|
+| ImmoScout (with exposé) | 80 % | 86 % |
+| ImmoScout (search only) | 75 % | 82 % |
+| inberlinwohnen | 98 % | 100 % |
+| Kleinanzeigen (with detail) | 50 % | 62 % |
+| all | – | 76 % |
+
+Within one street + PLZ the Wohnlage is unique for 90 % of streets; within a PLZ only for 20 %.
+Listings with hidden house numbers keep the street-level set (no snapping of approximate
+portal coordinates).
