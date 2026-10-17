@@ -25,6 +25,8 @@ def main() -> None:
     parser.add_argument("--chunk", type=int, default=256)
     parser.add_argument("--limit", type=int, default=0, help="only the first N open requests")
     parser.add_argument("--retry-errors", action="store_true")
+    parser.add_argument("--tensor-parallel", type=int, default=1, help="GPUs per model")
+    parser.add_argument("--priority", type=Path, help="file with keys to process first")
     # Without this option the JSON grammar allows unlimited whitespace and models can get
     # stuck emitting it until max_tokens (seen with Qwen2.5-14B: 18/20 broken answers).
     parser.add_argument("--backend", default="xgrammar:disable-any-whitespace")
@@ -41,6 +43,9 @@ def main() -> None:
     if not args.retry_errors:
         done |= _done(errors_path)
     todo = [r for r in requests if (r["key"], r.get("text_hash")) not in done]
+    if args.priority and args.priority.exists():
+        first = {json.loads(line)["key"] for line in args.priority.open()}
+        todo.sort(key=lambda r: r["key"] not in first)  # stable: priority keys first
     if args.limit:
         todo = todo[: args.limit]
     print(f"{len(requests)} requests, {len(done)} done, {len(todo)} to do", flush=True)
@@ -53,6 +58,7 @@ def main() -> None:
         enable_prefix_caching=True,  # system prompt + field list are shared
         gpu_memory_utilization=0.90,
         guided_decoding_backend=args.backend,  # engine-level since vLLM V1
+        tensor_parallel_size=args.tensor_parallel,
     )
     params = SamplingParams(
         temperature=0.0,

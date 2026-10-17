@@ -31,7 +31,9 @@ spec:
           containers:
             - name: vllm
               image: vllm/vllm-openai:v0.8.5
-              command: ["python3", "/backup/llm/llm_batch.py", "--dir", "/backup/llm"]
+              # Listings of the evaluation sample first, so the extraction eval never waits.
+              command: ["python3", "/backup/llm/llm_batch.py", "--dir", "/backup/llm",
+                        "--priority", "/backup/labels/requests.jsonl"]
               env:
                 - {name: HF_HOME, value: /backup/hf-cache}
               resources:
