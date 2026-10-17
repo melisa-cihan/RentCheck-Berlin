@@ -29,3 +29,8 @@ data/historic/
 # labelling: texts stay local, only label files (keys + answers) are committed
 data/labels/sample.parquet
 data/snapshots/
+
+# silver labelling requests contain full listing texts (never commit)
+data/labels/silver/requests.jsonl
+data/labels/silver/llm_batch.py
+data/labels/silver/schema.json
