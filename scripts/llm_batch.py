@@ -51,7 +51,8 @@ def main() -> None:
     todo = [r for r in requests if (r["key"], r.get("text_hash")) not in done]
     if args.priority and args.priority.exists():
         first = {json.loads(line)["key"] for line in args.priority.open()}
-        todo.sort(key=lambda r: r["key"] not in first)  # stable: priority keys first
+        # stable sort: priority listings first; request keys may carry a "#part" suffix
+        todo.sort(key=lambda r: r["key"].split("#")[0] not in first)
     if args.limit:
         todo = todo[: args.limit]
     print(f"{len(requests)} requests, {len(done)} done, {len(todo)} to do", flush=True)
