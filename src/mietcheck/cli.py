@@ -6,6 +6,7 @@ import json
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Annotated
 
 import httpx
@@ -116,6 +117,39 @@ def collect(json_logs: JsonLogs = True) -> None:
         CollectorLoop(factories, repo, settings.collector).run_forever()
     finally:
         repo.close()
+
+
+@app.command()
+def process(
+    db: Annotated[str | None, typer.Option(help="Collector DB; default: newest snapshot.")] = None,
+    edition: int = 2026,
+) -> None:
+    """Normalise, geocode and assess all listings -> ``data/processed/listings.parquet``."""
+    import pandas as pd
+
+    from mietcheck.extraction.regex_extractor import RegexExtractor
+    from mietcheck.geo.wohnlage_index import WohnlageIndex
+    from mietcheck.processing.pipeline import process as run_process
+    from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
+
+    settings = get_settings()
+    reference = settings.paths.resolve("reference")
+    snapshots = sorted((settings.paths.resolve("raw").parent / "snapshots").glob("mietcheck-*.db"))
+    db_path = Path(db) if db else snapshots[-1]
+    index = WohnlageIndex(
+        pd.read_parquet(settings.paths.resolve("interim") / "geo" / f"addresses_{edition}.parquet")
+    )
+    frame = run_process(
+        db_path,
+        index,
+        load_table(table_path(reference, edition)),
+        load_orientierungshilfe(reference / f"spanneneinordnung_{edition}.yaml"),
+        RegexExtractor(),
+    )
+    target = settings.paths.resolve("processed") / "listings.parquet"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_parquet(target, index=False)
+    typer.echo(f"{len(frame)} listings from {db_path.name} -> {target}")
 
 
 @app.command("refetch-incomplete")
