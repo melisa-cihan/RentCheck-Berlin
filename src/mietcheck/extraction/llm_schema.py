@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from mietcheck.domain.orientierungshilfe import Orientierungshilfe
+from mietcheck.extraction.definitions import DEFINITIONS
 
 MAX_TEXT_CHARS = 6000
 SCOPE_FIELDS: dict[str, str] = {
@@ -32,27 +33,39 @@ Regeln:
 Antworte nur mit dem JSON-Objekt."""
 
 
-def extraction_fields(hilfe: Orientierungshilfe) -> dict[str, str]:
-    """All boolean fields (scope flags + Orientierungshilfe features) with descriptions.
+SCOPE_PART = "scope"
 
-    Energy-value items are excluded: they are derived from the kWh value, not from text.
+
+def extraction_parts(hilfe: Orientierungshilfe) -> dict[str, dict[str, str]]:
+    """Fields per prompt part: scope flags, then one part per Merkmalgruppe.
+
+    Shorter prompts keep recall up (one 86-field prompt missed explicit mentions). Field
+    descriptions come from :mod:`mietcheck.extraction.definitions` where available. Energy
+    items are excluded: they are derived from the kWh value, not from text.
     """
-    fields = dict(SCOPE_FIELDS)
-    for group in hilfe.groups.values():
+    parts = {SCOPE_PART: {k: DEFINITIONS.get(k, v) for k, v in SCOPE_FIELDS.items()}}
+    for group_id, group in hilfe.groups.items():
+        fields: dict[str, str] = {}
         for sign, features in (("wohnwertmindernd", group.minus), ("wohnwerterhöhend", group.plus)):
             for feature in features:
                 if feature.kind != "energy":
-                    fields[feature.id] = f"[{group.name}, {sign}] {feature.text}"
-    return fields
+                    fields[feature.id] = f"({sign}) {DEFINITIONS.get(feature.id, feature.text)}"
+        parts[group_id] = fields
+    return parts
 
 
-def json_schema(hilfe: Orientierungshilfe) -> dict[str, Any]:
-    """JSON schema for guided decoding."""
+def extraction_fields(hilfe: Orientierungshilfe) -> dict[str, str]:
+    """All extracted boolean fields with descriptions (all parts combined)."""
+    return {k: v for part in extraction_parts(hilfe).values() for k, v in part.items()}
+
+
+def json_schema(fields: dict[str, str], with_year: bool) -> dict[str, Any]:
+    """JSON schema for guided decoding of one prompt part."""
     properties: dict[str, Any] = {
-        key: {"anyOf": [{"type": "boolean"}, {"type": "null"}], "description": text}
-        for key, text in extraction_fields(hilfe).items()
+        key: {"anyOf": [{"type": "boolean"}, {"type": "null"}]} for key in fields
     }
-    properties["year_built"] = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
+    if with_year:
+        properties["year_built"] = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
     return {
         "type": "object",
         "properties": properties,
@@ -61,8 +74,11 @@ def json_schema(hilfe: Orientierungshilfe) -> dict[str, Any]:
     }
 
 
-def user_prompt(title: str | None, description: str | None, hilfe: Orientierungshilfe) -> str:
-    """Prompt with the field list and the (truncated) listing text."""
-    fields = "\n".join(f"- {key}: {text}" for key, text in extraction_fields(hilfe).items())
-    text = f"{title or ''}\n\n{description or ''}"[:MAX_TEXT_CHARS]
-    return f'Felder:\n{fields}\n- year_built: Baujahr (Zahl)\n\nAnzeige:\n"""\n{text}\n"""'
+def user_prompt(
+    title: str | None, description: str | None, fields: dict[str, str], with_year: bool
+) -> str:
+    """Prompt with the listing text first (shared prefix for caching), then the questions."""
+    listing = f"{title or ''}\n\n{description or ''}"[:MAX_TEXT_CHARS]
+    questions = "\n".join(f"- {key}: {text}" for key, text in fields.items())
+    year = "\n- year_built: Baujahr (Zahl)" if with_year else ""
+    return f'Anzeige:\n"""\n{listing}\n"""\n\nFelder:\n{questions}{year}'

@@ -9,16 +9,26 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from mietcheck.domain.orientierungshilfe import Orientierungshilfe
-from mietcheck.extraction.llm_schema import SYSTEM_PROMPT, json_schema, user_prompt
+from mietcheck.extraction.llm_schema import (
+    SCOPE_PART,
+    SYSTEM_PROMPT,
+    extraction_parts,
+    json_schema,
+    user_prompt,
+)
 from mietcheck.processing.normalize import NormalizedListing
 
 BATCH_SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "llm_batch.py"
 MIN_DESCRIPTION_CHARS = 80  # titles alone are too thin for feature extraction
 
 
-def listing_key(portal: str, listing_id: str) -> str:
-    """Key used in request and answer files."""
-    return f"{portal}:{listing_id}"
+PART_SEPARATOR = "#"
+
+
+def listing_key(portal: str, listing_id: str, part: str | None = None) -> str:
+    """Key used in request and answer files (``portal:id#part`` for prompt parts)."""
+    key = f"{portal}:{listing_id}"
+    return f"{key}{PART_SEPARATOR}{part}" if part else key
 
 
 def text_hash(title: str | None, description: str | None) -> str:
@@ -35,12 +45,28 @@ def _answer_records(directory: Path) -> dict[str, dict[str, str]]:
 
 
 def read_answers(directory: Path) -> dict[tuple[str, str], str]:
-    """Answers written by the batch job, keyed by (portal, listing_id)."""
-    answers: dict[tuple[str, str], str] = {}
+    """Answers keyed by (portal, listing_id); answers of prompt parts are merged.
+
+    A listing counts as answered only when all of its parts are present.
+    """
+    merged: dict[tuple[str, str], dict[str, object]] = {}
+    parts_seen: dict[tuple[str, str], set[str]] = {}
+    expected: set[str] = set()
     for key, record in _answer_records(directory).items():
-        portal, listing_id = key.split(":", 1)
-        answers[(portal, listing_id)] = record["answer"]
-    return answers
+        listing, _, part = key.partition(PART_SEPARATOR)
+        portal, listing_id = listing.split(":", 1)
+        try:
+            answer = json.loads(record["answer"])
+        except json.JSONDecodeError:
+            continue
+        merged.setdefault((portal, listing_id), {}).update(answer)
+        parts_seen.setdefault((portal, listing_id), set()).add(part)
+        expected.add(part)
+    return {
+        key: json.dumps(answer, ensure_ascii=False)
+        for key, answer in merged.items()
+        if parts_seen[key] >= expected or "" in parts_seen[key]
+    }
 
 
 def _read_requests(path: Path) -> dict[str, dict[str, str]]:
@@ -53,12 +79,13 @@ def _read_requests(path: Path) -> dict[str, dict[str, str]]:
 def export_requests(
     listings: Iterable[NormalizedListing], hilfe: Orientierungshilfe, directory: Path
 ) -> int:
-    """Queue listings with a description that have no answer for their current text.
+    """Queue one request per prompt part for listings with a description.
 
-    Returns how many requests were added or refreshed. Open requests of listings that are not
-    in ``listings`` are kept, so an export from an older database never removes queued work.
+    Parts already answered for the current text are skipped; open requests of listings not in
+    ``listings`` are kept. Returns the number of requests added or refreshed.
     """
     directory.mkdir(parents=True, exist_ok=True)
+    parts = extraction_parts(hilfe)
     answered = {k: r.get("text_hash") for k, r in _answer_records(directory).items()}
     path = directory / "requests.jsonl"
     requests = _read_requests(path)
@@ -66,26 +93,30 @@ def export_requests(
     for listing in listings:
         if len((listing.description or "").strip()) < MIN_DESCRIPTION_CHARS:
             continue
-        key = listing_key(listing.portal, listing.listing_id)
         fingerprint = text_hash(listing.title, listing.description)
-        if (
-            answered.get(key) == fingerprint
-            or requests.get(key, {}).get("text_hash") == fingerprint
-        ):
-            continue
-        requests[key] = {
-            "key": key,
-            "text_hash": fingerprint,
-            "system": SYSTEM_PROMPT,
-            "user": user_prompt(listing.title, listing.description, hilfe),
-        }
-        changed += 1
+        for part, fields in parts.items():
+            key = listing_key(listing.portal, listing.listing_id, part)
+            if fingerprint in (answered.get(key), requests.get(key, {}).get("text_hash")):
+                continue
+            requests[key] = {
+                "key": key,
+                "text_hash": fingerprint,
+                "schema_id": part,
+                "system": SYSTEM_PROMPT,
+                "user": user_prompt(
+                    listing.title, listing.description, fields, with_year=part == SCOPE_PART
+                ),
+            }
+            changed += 1
     open_requests = {k: r for k, r in requests.items() if answered.get(k) != r.get("text_hash")}
     tmp = path.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as fh:
         for request in open_requests.values():
             fh.write(json.dumps(request, ensure_ascii=False) + "\n")
     tmp.replace(path)
-    (directory / "schema.json").write_text(json.dumps(json_schema(hilfe)), encoding="utf-8")
+    schemas = {
+        part: json_schema(fields, with_year=part == SCOPE_PART) for part, fields in parts.items()
+    }
+    (directory / "schemas.json").write_text(json.dumps(schemas), encoding="utf-8")
     shutil.copy(BATCH_SCRIPT, directory / "llm_batch.py")
     return changed

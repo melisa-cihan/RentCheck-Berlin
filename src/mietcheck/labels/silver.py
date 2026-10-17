@@ -1,8 +1,9 @@
 """Silver-standard labels from a larger model (different model and prompt than the extractor).
 
-The extractor under evaluation is Qwen2.5-14B with the full 86-field prompt. The labeller is
-Qwen2.5-72B with a short prompt covering only the labelled fields, so their errors are less
-correlated. Disagreements are reviewed afterwards; a human spot-check estimates label quality.
+The extractor under evaluation is Qwen2.5-14B (six prompt parts, 86 fields). The labeller is
+Qwen2.5-72B with one prompt covering only the evaluated fields and three-way answers, so their
+errors are less correlated. Both use the shared definitions of ``extraction.definitions``.
+Disagreements are reviewed afterwards; a human spot-check estimates label quality.
 """
 
 from __future__ import annotations

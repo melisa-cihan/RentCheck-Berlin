@@ -2,8 +2,9 @@
 
 Standalone on purpose (only vLLM + stdlib), so it runs in the stock vLLM image.
 
-Input:  <dir>/requests.jsonl  one {"key", "system", "user"} per line
-        <dir>/schema.json     JSON schema of the answer
+Input:  <dir>/requests.jsonl  one {"key", "system", "user"[, "schema_id"]} per line
+        <dir>/schemas.json    {schema_id: JSON schema} (per-request schemas), or
+        <dir>/schema.json     one JSON schema for all requests
 Output: <dir>/answers.jsonl   one {"key", "answer"} per line, valid JSON only (resumable)
         <dir>/errors.jsonl    requests whose output was not valid JSON (skipped unless
                               --retry-errors)
@@ -35,7 +36,12 @@ def main() -> None:
     from vllm import LLM, SamplingParams
     from vllm.sampling_params import GuidedDecodingParams
 
-    schema = json.loads((args.dir / "schema.json").read_text())
+    schemas_path = args.dir / "schemas.json"
+    schemas = (
+        json.loads(schemas_path.read_text())
+        if schemas_path.exists()
+        else {None: json.loads((args.dir / "schema.json").read_text())}
+    )
     requests = [json.loads(line) for line in (args.dir / "requests.jsonl").open()]
     answers_path = args.dir / "answers.jsonl"
     errors_path = args.dir / "errors.jsonl"
@@ -60,11 +66,14 @@ def main() -> None:
         guided_decoding_backend=args.backend,  # engine-level since vLLM V1
         tensor_parallel_size=args.tensor_parallel,
     )
-    params = SamplingParams(
-        temperature=0.0,
-        max_tokens=2048,
-        guided_decoding=GuidedDecodingParams(json=schema),
-    )
+    params = {
+        schema_id: SamplingParams(
+            temperature=0.0,
+            max_tokens=2048,
+            guided_decoding=GuidedDecodingParams(json=schema),
+        )
+        for schema_id, schema in schemas.items()
+    }
     for start in range(0, len(todo), args.chunk):
         chunk = todo[start : start + args.chunk]
         started = time.time()
@@ -72,7 +81,8 @@ def main() -> None:
             [{"role": "system", "content": r["system"]}, {"role": "user", "content": r["user"]}]
             for r in chunk
         ]
-        outputs = llm.chat(conversations, params, use_tqdm=False)
+        chunk_params = [params[r.get("schema_id")] for r in chunk]
+        outputs = llm.chat(conversations, chunk_params, use_tqdm=False)
         valid = 0
         with answers_path.open("a") as good, errors_path.open("a") as bad:
             for request, output in zip(chunk, outputs, strict=True):

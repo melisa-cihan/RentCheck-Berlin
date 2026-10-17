@@ -5,22 +5,9 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-LABEL_FIELDS: dict[str, str] = {
-    "furnished": "Möbliert / teilmöbliert vermietet",
-    "temporary": "Befristet / Zwischenmiete / auf Zeit",
-    "swap": "Wohnungstausch-Angebot",
-    "wg_room": "Nur ein WG-Zimmer",
-    "wbs_required": "WBS erforderlich",
-    "first_occupancy": "Erstbezug",
-    "comprehensive_modernisation": "Umfassend modernisiert / kernsaniert",
-    "kue_einbaukueche": "Einbauküche (Ober-/Unterschränke, Herd, Spüle)",
-    "whg_kein_balkon": "KEIN Balkon / Terrasse / Loggia",
-    "whg_hochwertiger_boden": "Hochwertiger Boden (Parkett, Naturstein, Fliesen) in Wohnräumen",
-    "whg_stuck": "Stuck / aufwändige Decken- oder Wandverkleidung",
-    "whg_fussbodenheizung": "Überwiegend Fußbodenheizung",
-    "bad_separate_dusche": "Badewanne UND separate Dusche",
-    "bad_zweites_wc": "Zweites WC / Gäste-WC / Bad und WC getrennt",
-}
+from mietcheck.extraction.definitions import DEFINITIONS, EVAL_FIELDS
+
+LABEL_FIELDS: dict[str, str] = {field: DEFINITIONS[field] for field in EVAL_FIELDS}
 YEAR_FIELD = "year_built"
 VALUES = {"ja": True, "nein": False, "": None}
 COLUMNS = ["portal", "listing_id", "annotator", "labelled_at", *LABEL_FIELDS, YEAR_FIELD]

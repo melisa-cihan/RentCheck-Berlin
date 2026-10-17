@@ -7,7 +7,7 @@ import pytest
 from mietcheck.extraction.base import TextFeatures
 from mietcheck.extraction.llm_batch_io import export_requests, read_answers
 from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor, merge, to_text_features
-from mietcheck.extraction.llm_schema import extraction_fields, json_schema
+from mietcheck.extraction.llm_schema import extraction_fields, extraction_parts, json_schema
 from mietcheck.processing.normalize import NormalizedListing
 from mietcheck.reference.loader import load_orientierungshilfe
 
@@ -33,15 +33,18 @@ def _listing(listing_id: str, description: str | None) -> NormalizedListing:
     )
 
 
-def test_schema_covers_all_text_features(hilfe) -> None:  # type: ignore[no-untyped-def]
+def test_parts_cover_all_text_features(hilfe) -> None:  # type: ignore[no-untyped-def]
+    parts = extraction_parts(hilfe)
+    assert list(parts) == ["scope", "bad", "kueche", "wohnung", "gebaeude", "wohnumfeld"]
     fields = extraction_fields(hilfe)
     energy = {
         f.id for g in hilfe.groups.values() for f in (*g.minus, *g.plus) if f.kind == "energy"
     }
     assert (hilfe.all_feature_ids() - energy) <= fields.keys()
     assert not energy & fields.keys()
-    schema = json_schema(hilfe)
-    assert set(schema["required"]) == set(schema["properties"])
+    assert "Laminat" in fields["whg_hochwertiger_boden"]  # shared definitions are used
+    schema = json_schema(parts["scope"], with_year=True)
+    assert set(schema["required"]) == {*parts["scope"], "year_built"}
     assert schema["additionalProperties"] is False
 
 
@@ -76,41 +79,68 @@ def test_merge_prefers_llm_and_keeps_regex_gaps() -> None:
 LONG = (
     "Altbau mit Stuck und Einbauküche in ruhiger Lage, frisch renoviert, Parkett in allen Räumen."
 )
+N_PARTS = 6
+
+
+def _answer_all_parts(
+    directory: Path, listing_id: str, answers: dict[str, dict[str, bool]]
+) -> None:
+    lines = []
+    for request in map(json.loads, (directory / "requests.jsonl").read_text().splitlines()):
+        if request["key"].startswith(f"immoscout:{listing_id}#"):
+            part = request["key"].split("#")[1]
+            lines.append(
+                json.dumps(
+                    {
+                        "key": request["key"],
+                        "text_hash": request["text_hash"],
+                        "answer": json.dumps(answers.get(part, {})),
+                    }
+                )
+            )
+    with (directory / "answers.jsonl").open("a") as fh:
+        fh.write("\n".join(lines) + "\n")
 
 
 def test_export_and_read_roundtrip(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
     listings = [_listing("1", LONG), _listing("2", None), _listing("3", "zu kurz")]
-    assert export_requests(listings, hilfe, tmp_path) == 1  # only listings with a description
-    request = json.loads((tmp_path / "requests.jsonl").read_text())
-    assert request["key"] == "immoscout:1" and "Stuck" in request["user"]
-    assert (tmp_path / "llm_batch.py").exists() and (tmp_path / "schema.json").exists()
+    assert export_requests(listings, hilfe, tmp_path) == N_PARTS  # only described listings
+    requests = [json.loads(x) for x in (tmp_path / "requests.jsonl").read_text().splitlines()]
+    assert {r["key"] for r in requests} == {f"immoscout:1#{p}" for p in extraction_parts(hilfe)}
+    assert all(r["user"].startswith("Anzeige:") and "Stuck" in r["user"] for r in requests)
+    assert (tmp_path / "llm_batch.py").exists() and (tmp_path / "schemas.json").exists()
 
-    answer = {
-        "key": "immoscout:1",
-        "text_hash": request["text_hash"],
-        "answer": json.dumps({"whg_stuck": True}),
-    }
-    (tmp_path / "answers.jsonl").write_text(json.dumps(answer) + "\n")
+    _answer_all_parts(
+        tmp_path, "1", {"wohnung": {"whg_stuck": True}, "scope": {"furnished": False}}
+    )
     assert export_requests(listings, hilfe, tmp_path) == 0  # answered for this text
     assert (tmp_path / "requests.jsonl").read_text() == ""
 
     extractor = PrecomputedLLMExtractor(read_answers(tmp_path), hilfe)
     extractor.select("immoscout", "1")
-    assert extractor.extract(None, None).mietspiegel == {"whg_stuck": True}
+    features = extractor.extract(None, None)
+    assert features.mietspiegel == {"whg_stuck": True} and features.furnished is False
     extractor.select("immoscout", "missing")
     assert extractor.extract(None, None) == TextFeatures()
 
 
-def test_changed_text_is_requeued(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
-    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == 1
-    request = json.loads((tmp_path / "requests.jsonl").read_text())
-    (tmp_path / "answers.jsonl").write_text(
-        json.dumps({"key": "immoscout:1", "text_hash": request["text_hash"], "answer": "{}"}) + "\n"
+def test_incomplete_parts_are_not_used(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
+    export_requests([_listing("1", LONG), _listing("2", LONG)], hilfe, tmp_path)
+    _answer_all_parts(tmp_path, "1", {})
+    first = json.loads((tmp_path / "requests.jsonl").read_text().splitlines()[-1])  # listing 2
+    (tmp_path / "answers.jsonl").open("a").write(
+        json.dumps({"key": first["key"], "text_hash": first["text_hash"], "answer": "{}"}) + "\n"
     )
-    assert export_requests([_listing("1", LONG + " Neu: mit Balkon.")], hilfe, tmp_path) == 1
+    assert set(read_answers(tmp_path)) == {("immoscout", "1")}
+
+
+def test_changed_text_is_requeued(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
+    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == N_PARTS
+    _answer_all_parts(tmp_path, "1", {})
+    assert export_requests([_listing("1", LONG + " Neu: mit Balkon.")], hilfe, tmp_path) == N_PARTS
 
 
 def test_export_never_drops_open_requests(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
-    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == 1
+    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == N_PARTS
     assert export_requests([], hilfe, tmp_path) == 0  # e.g. an empty database backup
-    assert len((tmp_path / "requests.jsonl").read_text().splitlines()) == 1
+    assert len((tmp_path / "requests.jsonl").read_text().splitlines()) == N_PARTS
