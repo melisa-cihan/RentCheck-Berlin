@@ -29,3 +29,23 @@ Agent/landlord names, phone numbers, e-mails and publisher names are dropped in 
 ImmoScout customer ids are replaced by a salted hash (`landlord_hash`) so listings of the same
 landlord can be grouped without storing the identity. No contact e-mail in the User-Agent unless
 `MIETCHECK_CONTACT_EMAIL` is set.
+
+## 2026-10-17 – Mietspiegel engine modelling choices
+- Source of truth: brochure "Berliner Mietspiegel 2026" (Stand 05/2026); table parsed to
+  `data/reference/mietspiegel_2026.csv` (189 cells, checked by tests against printed values and
+  the brochure's worked examples), Orientierungshilfe hand-transcribed to
+  `data/reference/spanneneinordnung_2026.yaml` with page references.
+- Unknown inputs are never imputed. Unknown Wohnlage, region (Ost/West), construction year
+  range and every unknown feature widen the OVM interval; the interval bounds are the most
+  tenant-friendly and most landlord-friendly placements.
+- Feature validity by construction period is evaluated against the period of the table row
+  (e.g. "gilt nicht ab 2010" → only rows whose period ends before 2010).
+- Insulation/heating item and energy-value items of the same direction are alternatives
+  (section 10.4 A) and count as the better of the two options.
+- "Wendewohnungen" (GDR-financed, construction started before 3 Oct 1990): when unknown, a flat
+  in the East completed 1991–1993 may belong to "1973 bis 1990 Ost" or "1991 bis 2001"; both
+  cells are considered. The cut-off year 1993 is our assumption.
+- Reduced-equipment deduction (−0.33 €/m², section 9.4) is applied to the lower bound when
+  full equipment is unknown and to both bounds when it is known to be missing.
+- Construction year 2014: Mietpreisbremse new-build exemption (first use after 1 Oct 2014)
+  cannot be decided → classified "not assessable".
