@@ -1,5 +1,5 @@
 # Nightly LLM extraction (GPU) for requests exported by mietcheck-nightly.
-# Resumable: answered requests are skipped, so a run with nothing new ends quickly.
+# Generated from k8s/llm-extract-job.yml. Resumable: answered requests are skipped.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -13,13 +13,13 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 1
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels: {app: mietcheck, role: llm}
         spec:
-          restartPolicy: OnFailure
+          restartPolicy: Never   # keep failed pods for their logs
           affinity:
             nodeAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
