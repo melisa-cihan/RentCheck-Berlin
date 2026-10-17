@@ -39,9 +39,11 @@ DEFINITIONS: dict[str, str] = {
     "auch zwei Badezimmer.",
     "bad_gross": "Ein Bad mit mehr als 8 m² Grundfläche (Größe genannt oder 'großes Bad' mit "
     "Flächenangabe). 'Geräumiges Bad' ohne Fläche: null.",
-    "bad_fussbodenheizung": "Fußbodenheizung im Bad.",
-    "bad_wand_boden_hochwertig": "Bad mit hochwertigen Fliesen / Naturstein an Wand UND "
-    "Boden ausdrücklich beschrieben.",
+    "bad_fussbodenheizung": "Fußbodenheizung im Bad (auch: Fußbodenheizung in allen Räumen / "
+    "in der gesamten Wohnung). 'Fußbodenheizung' ohne Angabe der Räume: null.",
+    "bad_wand_boden_hochwertig": "Bad mit ausdrücklich hochwertigen Wand- und Bodenbelägen "
+    "(z. B. Feinsteinzeug, Naturstein, Marmor, großformatige Fliesen). Allgemein 'hochwertige "
+    "Sanitärausstattung' zählt NICHT.",
     "bad_wandhaengendes_wc": "Wandhängendes WC (Unterputzspülkasten) oder ausdrücklich "
     "hochwertiges WC.",
     "bad_handtuchwaermer": "Handtuchheizkörper / Handtuchwärmer im Bad.",
@@ -74,8 +76,9 @@ DEFINITIONS: dict[str, str] = {
     "whg_barrierearm": "Wohnung ausdrücklich barrierefrei / barrierearm / schwellenlos.",
     "whg_hochwertiger_boden": "Parkett, Echtholzdielen in gutem Zustand, Naturstein oder "
     "hochwertige Fliesen in den Wohnräumen. Laminat, Vinyl, PVC, Teppich zählen NICHT.",
-    "whg_waermeschutzfenster": "Wärmeschutz-, Schallschutz-, Isolier- oder dreifach "
-    "verglaste Fenster.",
+    "whg_waermeschutzfenster": "Fenster ausdrücklich als Wärmeschutz-, Schallschutz-, Isolier-, "
+    "Doppel- oder Dreifachverglasung beschrieben. Große, bodentiefe oder helle Fenster zählen "
+    "NICHT.",
     "whg_einbruchsicherung_tuer": "Sicherheitstür / einbruchhemmende Wohnungstür / "
     "Mehrfachverriegelung.",
     # Gebäude

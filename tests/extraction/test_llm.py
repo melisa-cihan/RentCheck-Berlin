@@ -61,7 +61,7 @@ def test_answer_conversion_ignores_garbage(hilfe) -> None:  # type: ignore[no-un
     features = to_text_features(answer, hilfe)
     assert features.furnished is True and features.temporary is None
     assert features.year_built is None  # implausible year dropped
-    assert features.mietspiegel == {"kue_einbaukueche": True, "whg_kein_balkon": False}
+    assert features.mietspiegel == {"kue_einbaukueche": True}  # whg_kein_balkon: LLM ignored
     unsupported = to_text_features({"kue_keine_spuele": False, "bad_kein_hwb": False}, hilfe)
     assert unsupported.mietspiegel == {}  # "false" without explicit evidence -> unknown
     assert features.comprehensive_modernisation is True
@@ -152,3 +152,17 @@ def test_requests_of_old_prompt_layout_are_dropped(tmp_path: Path, hilfe) -> Non
     export_requests([_listing("1", LONG)], hilfe, tmp_path)
     keys = [json.loads(x)["key"] for x in (tmp_path / "requests.jsonl").read_text().splitlines()]
     assert "immoscout:9" not in keys and len(keys) == N_PARTS
+
+
+def test_changed_definition_is_requeued(tmp_path: Path, hilfe) -> None:  # type: ignore[no-untyped-def]
+    from mietcheck.extraction import definitions
+
+    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == N_PARTS
+    _answer_all_parts(tmp_path, "1", {})
+    assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == 0
+    original = definitions.DEFINITIONS["whg_stuck"]
+    try:
+        definitions.DEFINITIONS["whg_stuck"] = original + " (geändert)"
+        assert export_requests([_listing("1", LONG)], hilfe, tmp_path) == 1  # only that part
+    finally:
+        definitions.DEFINITIONS["whg_stuck"] = original

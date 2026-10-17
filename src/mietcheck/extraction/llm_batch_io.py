@@ -93,9 +93,14 @@ def export_requests(
     for listing in listings:
         if len((listing.description or "").strip()) < MIN_DESCRIPTION_CHARS:
             continue
-        fingerprint = text_hash(listing.title, listing.description)
         for part, fields in parts.items():
             key = listing_key(listing.portal, listing.listing_id, part)
+            prompt = user_prompt(
+                listing.title, listing.description, fields, with_year=part == SCOPE_PART
+            )
+            # Fingerprint of the full prompt: a new listing text OR a changed field definition
+            # makes the old answer stale, so the listing is extracted again.
+            fingerprint = text_hash(SYSTEM_PROMPT, prompt)
             if fingerprint in (answered.get(key), requests.get(key, {}).get("text_hash")):
                 continue
             requests[key] = {
@@ -103,9 +108,7 @@ def export_requests(
                 "text_hash": fingerprint,
                 "schema_id": part,
                 "system": SYSTEM_PROMPT,
-                "user": user_prompt(
-                    listing.title, listing.description, fields, with_year=part == SCOPE_PART
-                ),
+                "user": prompt,
             }
             changed += 1
     # Requests built for a prompt layout that no longer exists cannot be answered: drop them.

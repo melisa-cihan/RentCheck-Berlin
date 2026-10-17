@@ -9,7 +9,7 @@ import pandas as pd
 from mietcheck.domain.orientierungshilfe import Orientierungshilfe
 from mietcheck.extraction.base import TextFeatures
 from mietcheck.extraction.llm_batch_io import read_answers
-from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor
+from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor, merge
 from mietcheck.extraction.regex_extractor import RegexExtractor
 from mietcheck.labels.evaluate import disagreements, scores
 
@@ -38,6 +38,10 @@ def evaluate_extractors(
         llm.select(portal, listing_id)
         return llm.extract(None, None)
 
+    def run_combined(portal: str, listing_id: str) -> TextFeatures:
+        """What the pipeline uses: LLM answers merged over the regex baseline."""
+        return merge(run_regex(portal, listing_id), run_llm(portal, listing_id))
+
     covered = {k: v for k, v in labels.items() if llm.has_answer(*k) and k in texts}
-    predictors = {"regex": run_regex, "llm": run_llm}
+    predictors = {"regex": run_regex, "llm": run_llm, "llm+regex": run_combined}
     return scores(covered, predictors), disagreements(covered, predictors, texts), len(covered)
