@@ -34,6 +34,8 @@ geo_app = typer.Typer(help="Geodata: Wohnlage addresses and boundaries.", no_arg
 app.add_typer(geo_app, name="geo")
 llm_app = typer.Typer(help="LLM feature extraction on the BHT GPUs.", no_args_is_help=True)
 app.add_typer(llm_app, name="llm")
+labels_app = typer.Typer(help="Hand-labelled evaluation set.", no_args_is_help=True)
+app.add_typer(labels_app, name="labels")
 historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", no_args_is_help=True)
 app.add_typer(historic_app, name="historic")
 
@@ -290,6 +292,74 @@ def nightly(
         typer.echo(json.dumps(run_nightly(client, paths, edition), indent=2, default=str))
     finally:
         client.close()
+
+
+@labels_app.command("sample")
+def labels_sample(n: int = 120, seed: int = 42, db: str | None = None) -> None:
+    """Draw the labelling sample (texts stay local in data/labels/sample.parquet)."""
+    from mietcheck.labels.sample import draw_sample
+
+    settings = get_settings()
+    snapshots = sorted((settings.paths.resolve("raw").parent / "snapshots").glob("mietcheck-*.db"))
+    frame = draw_sample(Path(db) if db else snapshots[-1], n, seed)
+    target = settings.paths.resolve("raw").parent / "labels" / "sample.parquet"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_parquet(target, index=False)
+    typer.echo(f"{len(frame)} listings -> {target}")
+    typer.echo(frame["portal"].value_counts().to_string())
+
+
+@labels_app.command("evaluate")
+def labels_evaluate(
+    annotator: str = "melisa",
+    second: Annotated[str | None, typer.Option(help="Second annotator for agreement.")] = None,
+    llm_answers: str = "data/interim/llm",
+    edition: int = 2026,
+) -> None:
+    """Precision/recall of regex and LLM extraction against your labels."""
+    import pandas as pd
+
+    from mietcheck.extraction.base import TextFeatures
+    from mietcheck.extraction.llm_batch_io import read_answers
+    from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor
+    from mietcheck.extraction.regex_extractor import RegexExtractor
+    from mietcheck.labels.evaluate import cohens_kappa, scores
+    from mietcheck.labels.schema import read_labels
+    from mietcheck.reference.loader import load_orientierungshilfe
+
+    settings = get_settings()
+    labels_dir = settings.paths.resolve("raw").parent / "labels"
+    labels = read_labels(labels_dir / f"labels_{annotator}.csv")
+    if not labels:
+        raise typer.BadParameter(f"no labels for annotator {annotator!r}")
+    sample = pd.read_parquet(labels_dir / "sample.parquet")
+    texts: dict[tuple[str, str], tuple[str, str]] = {
+        (str(r.portal), str(r.listing_id)): (str(r.title), str(r.description))
+        for r in sample.itertuples()
+    }
+    hilfe = load_orientierungshilfe(
+        settings.paths.resolve("reference") / f"spanneneinordnung_{edition}.yaml"
+    )
+    regex = RegexExtractor()
+    llm = PrecomputedLLMExtractor(read_answers(Path(llm_answers)), hilfe)
+
+    def run_regex(portal: str, listing_id: str) -> TextFeatures:
+        return regex.extract(*texts[(portal, listing_id)])
+
+    def run_llm(portal: str, listing_id: str) -> TextFeatures:
+        llm.select(portal, listing_id)
+        return llm.extract(None, None)
+
+    covered = {k: v for k, v in labels.items() if llm.has_answer(*k)}
+    typer.echo(f"{len(labels)} labelled, {len(covered)} with an LLM answer")
+    table = scores(covered, {"regex": run_regex, "llm": run_llm})
+    out = settings.paths.resolve("processed") / f"extraction_eval_{annotator}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out, index=False)
+    typer.echo(table.pivot(index="field", columns="extractor", values="f1").round(2).to_string())
+    if second:
+        kappa = cohens_kappa(labels, read_labels(labels_dir / f"labels_{second}.csv"))
+        typer.echo(kappa.round(2).to_string(index=False))
 
 
 @app.command("refetch-incomplete")
