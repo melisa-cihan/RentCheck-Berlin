@@ -21,11 +21,16 @@ from mietcheck.historic.repository import HistoricRepository
 from mietcheck.historic.service import HistoricService
 from mietcheck.historic.wayback import WaybackClient
 from mietcheck.logging_config import configure_logging
+from mietcheck.reference.download import download_mietspiegel
+from mietcheck.reference.loader import table_path, write_table_csv
+from mietcheck.reference.mietspiegel_pdf import parse_pdf
 from mietcheck.settings import Settings, get_settings
 from mietcheck.storage.sqlite_repo import ListingRepository
 
 log = structlog.get_logger(__name__)
 app = typer.Typer(help="MietCheck Berlin pipeline.", no_args_is_help=True)
+reference_app = typer.Typer(help="Official reference data.", no_args_is_help=True)
+app.add_typer(reference_app, name="reference")
 historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", no_args_is_help=True)
 app.add_typer(historic_app, name="historic")
 
@@ -190,6 +195,39 @@ def historic_status() -> None:
         typer.echo(json.dumps(repo.stats(), indent=2))
     finally:
         repo.close()
+
+
+@reference_app.command("download")
+def reference_download() -> None:
+    """Download Mietspiegel brochures, tables and street directories."""
+    configure_logging(json_logs=False)
+    settings = get_settings()
+    reference = settings.paths.resolve("reference")
+    client = _client(settings)
+    try:
+        download_mietspiegel(
+            client,
+            reference / "sources.yaml",
+            settings.paths.resolve("raw") / "reference",
+            reference / "checksums.yaml",
+        )
+    finally:
+        client.close()
+
+
+@reference_app.command("build")
+def reference_build(edition: list[int] = [2026]) -> None:  # noqa: B006
+    """Parse downloaded Mietspiegel PDFs into ``data/reference/mietspiegel_<edition>.csv``."""
+    settings = get_settings()
+    raw = settings.paths.resolve("raw") / "reference"
+    for year in edition:
+        source = raw / str(year) / "table.pdf"
+        if not source.exists():
+            source = raw / str(year) / "brochure.pdf"
+        rows = parse_pdf(source, year)
+        target = table_path(settings.paths.resolve("reference"), year)
+        write_table_csv(rows, target)
+        typer.echo(f"{year}: {len(rows)} cells from {source.name} -> {target.name}")
 
 
 if __name__ == "__main__":

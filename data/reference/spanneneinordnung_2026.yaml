@@ -1,0 +1,141 @@
+# Orientierungshilfe für die Spanneneinordnung – Berliner Mietspiegel 2026
+# Source: brochure "Berliner Mietspiegel 2026" (Stand 05/2026), section 10.3 (p. 20-21) and
+# section 11 (p. 22-24). Texts are shortened; ids are ours.
+#
+# Validity conditions refer to the Baualtersklasse (construction period of the table row):
+#   max_year: N        feature only counts for periods ending at or before N
+#   min_year: N        feature only counts for periods starting at or after N
+#   exclude_periods:   feature does not count for these periods
+# Energy items (kind: energy) are mutually exclusive with the insulation/heating item of the
+# same direction in group "gebaeude" (section 10.4 A).
+
+edition: 2026
+group_weight: 0.20          # each group moves the value by 20 % of the half-span
+majority_rule: simple       # "Das Überwiegen ... ergibt sich durch einfache Überzahl"
+groups:
+  bad:
+    name: "Bad/WC/Gäste-WC"
+    minus:
+      - {id: bad_kein_hwb, text: "Kein oder nur kleines Handwaschbecken (≤ 50 cm)"}
+      - {id: bad_wc_ohne_lueftung, text: "WC ohne Lüftungsmöglichkeit und Entlüftung"}
+      - {id: bad_dielenboden, text: "Dielenfußboden im Bad (nicht feuchtraumgeeignet)"}
+      - {id: bad_nicht_beheizbar, text: "Bad nicht beheizbar oder Holz-/Kohleheizung oder Elektroheizstrahler"}
+      - {id: bad_kein_warmwasser, text: "Keine ausreichende Warmwasserversorgung"}
+      - {id: bad_freistehende_wanne, text: "Freistehende Badewanne ohne separate Dusche in nicht modernisiertem Bad"}
+      - {id: bad_nicht_gefliest, text: "Wände im Spritzwasserbereich nicht ausreichend gefliest/geschützt"}
+      - {id: bad_ohne_fenster, text: "Bad mit WC ohne Fenster", exclude_periods: ["1973 bis 1990 Ost"]}
+      - {id: bad_keine_dusche, text: "Keine Duschmöglichkeit"}
+      - {id: bad_klein, text: "Kleines Bad (< 4 m²)", exclude_periods: ["1973 bis 1990 Ost"]}
+    plus:
+      - {id: bad_grosses_waschbecken, text: "Sehr großes oder Doppel-/zwei Waschbecken"}
+      - {id: bad_hochwertig, text: "Besondere und hochwertige Ausstattung"}
+      - {id: bad_innen_entlueftung, text: "Innen liegendes Bad mit moderner, gesteuerter Entlüftung"}
+      - {id: bad_zweites_wc, text: "Zweites WC in der Wohnung oder Bad und WC getrennt"}
+      - {id: bad_gross, text: "Mindestens ein Bad > 8 m²"}
+      - {id: bad_fussbodenheizung, text: "Fußbodenheizung im Bad"}
+      - {id: bad_wand_boden_hochwertig, text: "Wandverkleidung und Bodenbelag hochwertig", max_year: 2009}
+      - {id: bad_wandhaengendes_wc, text: "Wandhängendes WC mit Unterputzspülkasten oder hochwertiges Stand-WC", max_year: 2001,
+         note: "Hochwertiges Stand-WC gilt nach Wortlaut für alle Baualtersklassen; vereinfachend wie wandhängendes WC behandelt. TODO VERIFY"}
+      - {id: bad_handtuchwaermer, text: "Strukturheizkörper als Handtuchwärmer", max_year: 2001,
+         note: "zusätzlich elektrisch betreibbar: alle Baujahre"}
+      - {id: bad_separate_dusche, text: "Von der Badewanne getrennte zusätzliche Dusche"}
+      - {id: bad_bodengleiche_dusche, text: "Bodengleiche Dusche"}
+  kueche:
+    name: "Küche"
+    minus:
+      - {id: kue_ohne_fenster, text: "Küche ohne Fenster und ohne ausreichende Entlüftung"}
+      - {id: kue_keine_kochmoeglichkeit, text: "Keine Kochmöglichkeit oder Herd ohne Backofen"}
+      - {id: kue_keine_spuele, text: "Keine Spüle"}
+      - {id: kue_kein_warmwasser, text: "Keine ausreichende Warmwasserversorgung"}
+      - {id: kue_nicht_beheizbar, text: "Küche nicht beheizbar oder Holz-/Kohleheizung"}
+      - {id: kue_kein_geschirrspueler_anschluss, text: "Geschirrspüler nicht stellbar oder anschließbar"}
+      - {id: kue_keine_wandfliesen, text: "Keine Wandfliesen/Wandschutz im Arbeitsbereich"}
+    plus:
+      - {id: kue_hochwertiger_boden, text: "Hochwertiger Bodenbelag in gutem Zustand", max_year: 2009}
+      - {id: kue_gross, text: "Separate Küche ≥ 14 m²"}
+      - {id: kue_einbaukueche, text: "Einbauküche mit Ober- und Unterschränken, Herd und Spüle"}
+      - {id: kue_ceran_induktion, text: "Ceran- oder Induktionskochfeld", max_year: 2001}
+      - {id: kue_dunstabzug, text: "Dunstabzug"}
+      - {id: kue_geraete, text: "Kühlschrank, Tiefkühler oder Geschirrspüler"}
+      - {id: kue_kuechenblock, text: "Freistehender Küchenblock"}
+  wohnung:
+    name: "Wohnung"
+    minus:
+      - {id: whg_einfachverglasung, text: "Überwiegend Einfachverglasung"}
+      - {id: whg_elektro_unzureichend, text: "Unzureichende Elektroinstallation"}
+      - {id: whg_elektro_aufputz, text: "Elektroleitungen überwiegend auf Putz"}
+      - {id: whg_sanitaer_aufputz, text: "Sanitärleitungen überwiegend auf Putz"}
+      - {id: whg_keine_waschmaschine, text: "Waschmaschine weder in Bad noch Küche stellbar/anschließbar"}
+      - {id: whg_schlechter_schnitt, text: "Schlechter Schnitt (gefangenes Zimmer/Durchgangszimmer)"}
+      - {id: whg_kein_balkon, text: "Kein Balkon/Terrasse/Loggia/Wintergarten (sofern baulich möglich)"}
+      - {id: whg_eg_ohne_einbruchschutz, text: "Erdgeschoss ohne Einbruchs-/Sichtschutz"}
+    plus:
+      - {id: whg_abstellraum, text: "Abstellraum in der Wohnung (≥ 1 m²) oder Einbauschrank"}
+      - {id: whg_grosser_balkon, text: "Großer Balkon/Terrasse/Loggia/Wintergarten (≥ 4 m²)"}
+      - {id: whg_fussbodenheizung, text: "Überwiegend Fußbodenheizung"}
+      - {id: whg_stuck, text: "Aufwändige Decken-/Wandverkleidung (Stuck, Täfelung)"}
+      - {id: whg_heizungsrohre_unterputz, text: "Heizungsrohre überwiegend nicht sichtbar", max_year: 1990}
+      - {id: whg_verschattung, text: "Außen angebrachte Verschattung (z. B. Rollläden)"}
+      - {id: whg_grosser_wohnraum, text: "Ein Wohnraum > 40 m²"}
+      - {id: whg_barrierearm, text: "Barrierearme Wohnungsgestaltung"}
+      - {id: whg_hochwertiger_boden, text: "Hochwertiges Parkett/Naturstein/Fliesen in den meisten Wohnräumen"}
+      - {id: whg_waermeschutzfenster, text: "Wärmeschutz-/Schallschutzfenster (Einbau ab 2002)", max_year: 2001}
+      - {id: whg_einbruchsicherung_tuer, text: "Zusätzliche Einbruchsicherung der Wohnungstür"}
+  gebaeude:
+    name: "Gebäude"
+    minus:
+      - {id: geb_treppenhaus_schlecht, text: "Treppenhaus/Eingang überwiegend in schlechtem Zustand"}
+      - {id: geb_kein_keller, text: "Kein Abstellraum außerhalb der Wohnung (z. B. Keller)"}
+      - {id: geb_frei_zugaenglich, text: "Hauseingang/Treppenhaus jederzeit frei zugänglich"}
+      - {id: geb_schlechte_instandhaltung, text: "Schlechter Instandhaltungszustand"}
+      - {id: geb_seitenfluegel, text: "Seitenflügel oder Quergebäude bei verdichteter Bebauung"}
+      - {id: geb_ohne_aufzug_ab_5og, text: "Ab 5. OG ohne Personenaufzug", min_year: 1950}
+      - {id: geb_keine_gegensprechanlage, text: "Keine Gegensprechanlage mit elektrischem Türöffner"}
+      - {id: geb_waermedaemmung_unzureichend, text: "Unzureichende Wärmedämmung oder Heizanlage vor 1995", exclusive_with: energy_minus}
+      - {id: geb_energie_gt_145, text: "Energieverbrauchskennwert > 145 kWh/(m²a)", kind: energy, threshold: 145, direction: above}
+      - {id: geb_energie_gt_195, text: "Energieverbrauchskennwert > 195 kWh/(m²a)", kind: energy, threshold: 195, direction: above}
+      - {id: geb_energie_gt_235, text: "Energieverbrauchskennwert > 235 kWh/(m²a)", kind: energy, threshold: 235, direction: above}
+    plus:
+      - {id: geb_fahrradraum, text: "Abschließbarer Fahrradabstellraum/-plätze auf dem Grundstück"}
+      - {id: geb_zusatzraeume, text: "Gemeinschaftsräume (Gästewohnung, Trockenraum ...)"}
+      - {id: geb_repraesentativer_eingang, text: "Repräsentativer/hochwertig sanierter Eingang und Treppenhaus"}
+      - {id: geb_gute_instandhaltung, text: "Überdurchschnittlich guter Instandhaltungszustand", max_year: 2015}
+      - {id: geb_videosprechanlage, text: "Gegensprechanlage mit Video"}
+      - {id: geb_aufzug_unter_5og, text: "Personenaufzug bei weniger als fünf Obergeschossen", max_year: 2009}
+      - {id: geb_schwellenarm, text: "Schwellenarmer Zugang zu Gebäude und Wohnung"}
+      - {id: geb_waermedaemmung_zusaetzlich, text: "Zusätzliche Wärmedämmung oder moderne Heizanlage ab 2009", max_year: 2008, exclusive_with: energy_plus}
+      - {id: geb_energie_lt_120, text: "Energieverbrauchskennwert < 120 kWh/(m²a)", kind: energy, threshold: 120, direction: below}
+      - {id: geb_energie_lt_100, text: "Energieverbrauchskennwert < 100 kWh/(m²a)", kind: energy, threshold: 100, direction: below}
+      - {id: geb_energie_lt_80, text: "Energieverbrauchskennwert < 80 kWh/(m²a)", kind: energy, threshold: 80, direction: below}
+  wohnumfeld:
+    name: "Wohnumfeld"
+    minus:
+      - {id: umf_laerm, text: "Besonders lärmbelastete Lage"}
+      - {id: umf_geruch, text: "Besonders geruchsbelastete Lage"}
+      - {id: umf_keine_fahrradabstellmoeglichkeit, text: "Keine Fahrradabstellmöglichkeit auf dem Grundstück"}
+    plus:
+      - {id: umf_ruhig, text: "Besonders ruhige Lage"}
+      - {id: umf_gestaltet, text: "Aufwändig gestaltetes Wohnumfeld auf dem Grundstück"}
+      - {id: umf_parkplatz, text: "Vom Vermieter gestellter PKW-Parkplatz in der Nähe"}
+      - {id: umf_garten, text: "Garten zur alleinigen Nutzung/Mietergarten"}
+
+energy:
+  # p. 24: thresholds refer to (End-)Energieverbrauchskennwerte for heating and hot water.
+  demand_certificate_factor: 1.20      # Bedarfskennwert: thresholds raised by 20 %
+  decentral_hot_water_surcharge: 20    # kWh/(m²a) added when hot water is not included
+  monument_ignores_minus: true         # denkmalgeschützt: negative energy items not counted
+
+reduced_equipment:
+  # Section 9.4 (p. 19): built until 1949 without central heating and/or bath, with IWC.
+  max_year: 1949
+  deduction_eur_m2: 0.33
+  qualified: false     # not part of the qualified Mietspiegel
+
+worked_examples:
+  # Section 8 (p. 14) and 10.4 B (p. 21); used as regression tests.
+  row_lookup:
+    - {wohnlage: einfach, year: 1910, area_m2: 80, expected_row: 10}
+    - {wohnlage: gut, year: 1987, region: West, area_m2: 65, expected_row: 161}
+  span:
+    - {lower: 5.90, mean: 7.30, upper: 9.55, groups: {bad: 1, kueche: 1, wohnung: 1, gebaeude: -1, wohnumfeld: -1},
+       expected: 7.75, table_row: {wohnlage: mittel, row: 81}, note: "Beispiel 10.4 B; Werte = Zeile 81 der Tabelle 2026"}

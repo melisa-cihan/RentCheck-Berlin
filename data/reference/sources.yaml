@@ -1,0 +1,28 @@
+# Official reference documents. Downloaded by `mietcheck reference download`
+# into data/raw/reference/ (not committed); sha256 recorded after first download.
+mietspiegel:
+  2026:
+    brochure: https://mietspiegel.berlin.de/wp-content/uploads/2026/05/mietspiegel2026.pdf
+  2024:
+    brochure: https://mietspiegel.berlin.de/wp-content/uploads/2024/11/mietspiegel2024.pdf
+    table: https://mietspiegel.berlin.de/wp-content/uploads/2024/11/mietspiegeltabelle2024.pdf
+    streets: https://mietspiegel.berlin.de/wp-content/uploads/2024/11/strassenverzeichnis-zum-mietspiegel-2024-1.pdf
+    documentation: https://mietspiegel.berlin.de/wp-content/uploads/2024/11/dokumentation-berliner-mietspiegel-2024.pdf
+  2023:
+    brochure: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegel2023.pdf
+    table: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegeltabelle2023.pdf
+    streets: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/strassenverzeichnis2023.pdf
+  2021:
+    brochure: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegel2021.pdf
+    table: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegeltabelle2021.pdf
+    streets: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/strassenverzeichnis2021.pdf
+  2019:
+    brochure: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegel2019.pdf
+    table: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegeltabelle2019.pdf
+    streets: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/strassenverzeichnis2019_.pdf
+  2017:
+    brochure: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegel2017.pdf
+    table: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/mietspiegeltabelle2017.pdf
+    streets: https://mietspiegel.berlin.de/wp-content/uploads/2026/01/strassenverzeichnis2017_.pdf
+wohnlage_wfs:
+  2026: https://gdi.berlin.de/services/wfs/wohnlagenadr2026
