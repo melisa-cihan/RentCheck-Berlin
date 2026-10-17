@@ -34,27 +34,41 @@ def read_answers(directory: Path) -> dict[tuple[str, str], str]:
     return answers
 
 
+def _read_requests(path: Path) -> dict[str, dict[str, str]]:
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8") as fh:
+        return {r["key"]: r for r in map(json.loads, fh)}
+
+
 def export_requests(
     listings: Iterable[NormalizedListing], hilfe: Orientierungshilfe, directory: Path
 ) -> int:
-    """Write requests for listings with text and no answer yet; return how many."""
+    """Add requests for listings with text and no answer yet; return how many are new.
+
+    Existing open requests are kept, so an export from an older or empty database never
+    removes work that is already queued.
+    """
     directory.mkdir(parents=True, exist_ok=True)
-    answered = read_answers(directory)
-    count = 0
-    with (directory / "requests.jsonl").open("w", encoding="utf-8") as fh:
-        for listing in listings:
-            text = f"{listing.title or ''} {listing.description or ''}"
-            if len(text.strip()) < MIN_TEXT_CHARS:
-                continue
-            if (listing.portal, listing.listing_id) in answered:
-                continue
-            request = {
-                "key": listing_key(listing.portal, listing.listing_id),
-                "system": SYSTEM_PROMPT,
-                "user": user_prompt(listing.title, listing.description, hilfe),
-            }
+    answered = {listing_key(*key) for key in read_answers(directory)}
+    path = directory / "requests.jsonl"
+    requests = {k: r for k, r in _read_requests(path).items() if k not in answered}
+    before = len(requests)
+    for listing in listings:
+        key = listing_key(listing.portal, listing.listing_id)
+        text = f"{listing.title or ''} {listing.description or ''}"
+        if key in answered or key in requests or len(text.strip()) < MIN_TEXT_CHARS:
+            continue
+        requests[key] = {
+            "key": key,
+            "system": SYSTEM_PROMPT,
+            "user": user_prompt(listing.title, listing.description, hilfe),
+        }
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        for request in requests.values():
             fh.write(json.dumps(request, ensure_ascii=False) + "\n")
-            count += 1
+    tmp.replace(path)
     (directory / "schema.json").write_text(json.dumps(json_schema(hilfe)), encoding="utf-8")
     shutil.copy(BATCH_SCRIPT, directory / "llm_batch.py")
-    return count
+    return len(requests) - before

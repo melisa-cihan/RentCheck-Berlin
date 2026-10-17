@@ -305,6 +305,24 @@ def refetch_incomplete(portal: str = "kleinanzeigen", required_key: str = "detai
 
 
 @app.command()
+def backup() -> None:
+    """Back up the collector database to the backup directory now."""
+    from datetime import UTC, datetime
+
+    settings = get_settings()
+    repo = ListingRepository(settings.collector.resolve("db_path"))
+    try:
+        target = (
+            settings.collector.resolve("backup_dir")
+            / f"mietcheck-{datetime.now(UTC):%Y%m%d-%H%M}.db"
+        )
+        repo.backup_to(target)
+        typer.echo(f"backup -> {target}")
+    finally:
+        repo.close()
+
+
+@app.command()
 def status() -> None:
     """Print collection statistics from the database."""
     settings = get_settings()

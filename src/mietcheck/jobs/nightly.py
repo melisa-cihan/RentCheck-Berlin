@@ -8,6 +8,7 @@ all LLM answers available so far.
 from __future__ import annotations
 
 import json
+import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -48,11 +49,20 @@ class NightlyPaths:
 
 
 def newest_backup(backup_root: Path) -> Path:
-    """Most recent collector database backup."""
-    backups = sorted(backup_root.glob("mietcheck-*.db"))
-    if not backups:
-        raise FileNotFoundError(f"no database backup in {backup_root}")
-    return backups[-1]
+    """Most recent collector database backup that contains listings."""
+    backups = sorted(backup_root.glob("mietcheck-*.db"), reverse=True)
+    for backup in backups:
+        if _count_listings(backup) > 0:
+            return backup
+    raise FileNotFoundError(f"no non-empty database backup in {backup_root}")
+
+
+def _count_listings(path: Path) -> int:
+    try:
+        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM listings").fetchone()[0])
+    except sqlite3.Error:
+        return 0
 
 
 def ensure_addresses(client: PoliteClient, work: Path, edition: int) -> Path:

@@ -2,12 +2,25 @@ from pathlib import Path
 
 import pytest
 
+from mietcheck.collector.models import ListingStub
 from mietcheck.jobs.nightly import NightlyPaths, newest_backup
+from mietcheck.storage.sqlite_repo import ListingRepository
 
 
-def test_newest_backup_picks_latest_timestamp(tmp_path: Path) -> None:
-    for name in ("mietcheck-20261017-1551.db", "mietcheck-20261018-0351.db", "other.db"):
-        (tmp_path / name).touch()
+def _db(path: Path, listings: int) -> None:
+    repo = ListingRepository(path)
+    repo.upsert_seen(
+        [ListingStub(portal="p", listing_id=str(i), url="u") for i in range(listings)],
+        has_details=False,
+    )
+    repo.close()
+
+
+def test_newest_backup_picks_latest_non_empty(tmp_path: Path) -> None:
+    _db(tmp_path / "mietcheck-20261017-1551.db", 3)
+    _db(tmp_path / "mietcheck-20261018-0351.db", 5)
+    _db(tmp_path / "mietcheck-20261018-0951.db", 0)  # e.g. backup right after a restart
+    (tmp_path / "other.db").touch()
     assert newest_backup(tmp_path).name == "mietcheck-20261018-0351.db"
 
 
