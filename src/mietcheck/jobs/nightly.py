@@ -24,9 +24,10 @@ from mietcheck.extraction.regex_extractor import RegexExtractor
 from mietcheck.geo.boundaries import LAYERS, download_layer, enrich_addresses
 from mietcheck.geo.wfs import iter_features
 from mietcheck.geo.wohnlage_index import WohnlageIndex
+from mietcheck.labels.review import REVIEWED_ANNOTATOR, apply_corrections, read_corrections
 from mietcheck.labels.run import evaluate_extractors
 from mietcheck.labels.schema import write_labels
-from mietcheck.labels.silver import ANNOTATOR, to_label_rows
+from mietcheck.labels.silver import to_label_rows
 from mietcheck.processing.pipeline import iter_listings, process
 from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
 from mietcheck.storage.sqlite_repo import utcnow
@@ -137,11 +138,15 @@ def _evaluate_if_labelled(paths: NightlyPaths, hilfe: Orientierungshilfe) -> str
     answers, sample_path = paths.labels / "answers.jsonl", paths.labels / "sample.parquet"
     if not (answers.exists() and sample_path.exists()):
         return "skipped: no silver labels yet"
-    labels = to_label_rows(answers)
+    corrections = read_corrections(paths.reference.parent / "labels" / "review_corrections.csv")
+    labels = apply_corrections(to_label_rows(answers), corrections)
     table, diffs, covered = evaluate_extractors(
         labels, pd.read_parquet(sample_path), paths.llm, hilfe
     )
-    write_labels(paths.labels / f"labels_{ANNOTATOR}.csv", labels)
+    write_labels(paths.labels / f"labels_{REVIEWED_ANNOTATOR}.csv", labels)
     table.to_csv(paths.processed / "extraction_eval.csv", index=False)
     diffs.to_csv(paths.processed / "extraction_disagreements.csv", index=False)
-    return f"{len(labels)} silver labels, {covered} with LLM answer, {len(diffs)} disagreements"
+    return (
+        f"{len(labels)} reviewed labels ({len(corrections)} corrections), {covered} with LLM "
+        f"answer, {len(diffs)} disagreements"
+    )
