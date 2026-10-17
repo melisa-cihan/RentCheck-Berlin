@@ -4,7 +4,9 @@ Standalone on purpose (only vLLM + stdlib), so it runs in the stock vLLM image.
 
 Input:  <dir>/requests.jsonl  one {"key", "system", "user"} per line
         <dir>/schema.json     JSON schema of the answer
-Output: <dir>/answers.jsonl   one {"key", "answer"} per line (appended, resumable)
+Output: <dir>/answers.jsonl   one {"key", "answer"} per line, valid JSON only (resumable)
+        <dir>/errors.jsonl    requests whose output was not valid JSON (skipped unless
+                              --retry-errors)
 """
 
 from __future__ import annotations
@@ -22,6 +24,10 @@ def main() -> None:
     parser.add_argument("--max-model-len", type=int, default=8192)
     parser.add_argument("--chunk", type=int, default=256)
     parser.add_argument("--limit", type=int, default=0, help="only the first N open requests")
+    parser.add_argument("--retry-errors", action="store_true")
+    # Without this option the JSON grammar allows unlimited whitespace and models can get
+    # stuck emitting it until max_tokens (seen with Qwen2.5-14B: 18/20 broken answers).
+    parser.add_argument("--backend", default="xgrammar:disable-any-whitespace")
     args = parser.parse_args()
 
     from vllm import LLM, SamplingParams
@@ -30,9 +36,10 @@ def main() -> None:
     schema = json.loads((args.dir / "schema.json").read_text())
     requests = [json.loads(line) for line in (args.dir / "requests.jsonl").open()]
     answers_path = args.dir / "answers.jsonl"
-    done = set()
-    if answers_path.exists():
-        done = {json.loads(line)["key"] for line in answers_path.open()}
+    errors_path = args.dir / "errors.jsonl"
+    done = _keys(answers_path)
+    if not args.retry_errors:
+        done |= _keys(errors_path)
     todo = [r for r in requests if r["key"] not in done]
     if args.limit:
         todo = todo[: args.limit]
@@ -49,7 +56,7 @@ def main() -> None:
     params = SamplingParams(
         temperature=0.0,
         max_tokens=2048,
-        guided_decoding=GuidedDecodingParams(json=schema),
+        guided_decoding=GuidedDecodingParams(json=schema, backend=args.backend),
     )
     for start in range(0, len(todo), args.chunk):
         chunk = todo[start : start + args.chunk]
@@ -59,12 +66,32 @@ def main() -> None:
             for r in chunk
         ]
         outputs = llm.chat(conversations, params, use_tqdm=False)
-        with answers_path.open("a") as fh:
+        valid = 0
+        with answers_path.open("a") as good, errors_path.open("a") as bad:
             for request, output in zip(chunk, outputs, strict=True):
-                fh.write(
-                    json.dumps({"key": request["key"], "answer": output.outputs[0].text}) + "\n"
-                )
-        print(f"{start + len(chunk)}/{len(todo)} in {time.time() - started:.0f}s", flush=True)
+                text = output.outputs[0].text
+                record = {"key": request["key"], "answer": text}
+                target = good if _is_json_object(text) else bad
+                target.write(json.dumps(record) + "\n")
+                valid += target is good
+        elapsed = time.time() - started
+        print(
+            f"{start + len(chunk)}/{len(todo)} in {elapsed:.0f}s, valid {valid}/{len(chunk)}",
+            flush=True,
+        )
+
+
+def _keys(path: Path) -> set[str]:
+    if not path.exists():
+        return set()
+    return {json.loads(line)["key"] for line in path.open()}
+
+
+def _is_json_object(text: str) -> bool:
+    try:
+        return isinstance(json.loads(text), dict)
+    except json.JSONDecodeError:
+        return False
 
 
 if __name__ == "__main__":
