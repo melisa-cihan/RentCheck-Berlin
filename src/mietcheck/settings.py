@@ -34,7 +34,8 @@ class PathSettings(BaseModel):
 
     def resolve(self, name: str) -> Path:
         """Return the absolute path of a configured data directory."""
-        return PROJECT_ROOT / getattr(self, name)
+        relative: Path = getattr(self, name)
+        return PROJECT_ROOT / relative
 
 
 class MietspiegelSettings(BaseModel):
@@ -50,6 +51,28 @@ class LegalThresholds(BaseModel):
     mietpreisueberhoehung: float
     mietwucher: float
     new_build_cutoff: str
+
+
+class CollectorSettings(BaseModel):
+    """Scheduling, storage and monitoring of the long-running collector."""
+
+    db_path: Path
+    status_path: Path
+    backup_dir: Path
+    backup_keep: int
+    backup_every_hours: float
+    cycle_minutes: float
+    full_sweep_hours: float
+    incremental_max_pages: int
+    full_sweep_max_pages: int
+    details_per_cycle: int
+    alert_no_new_hours: float
+    portals: list[str]
+
+    def resolve(self, name: str) -> Path:
+        """Absolute path of a configured file or directory."""
+        path: Path = getattr(self, name)
+        return path if path.is_absolute() else PROJECT_ROOT / path
 
 
 class Secrets(BaseSettings):
@@ -69,6 +92,7 @@ class Settings(BaseModel):
     paths: PathSettings
     mietspiegel: MietspiegelSettings
     legal_thresholds: LegalThresholds
+    collector: CollectorSettings
 
     @property
     def user_agent(self) -> str:

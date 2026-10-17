@@ -22,3 +22,17 @@ legal_thresholds:  # ratio of asking rent to local comparative rent (OVM)
   mietpreisueberhoehung: 1.20
   mietwucher: 1.50
   new_build_cutoff: "2014-10-01"
+
+collector:
+  db_path: data/raw/mietcheck.db
+  status_path: data/raw/status.json
+  backup_dir: data/backup          # mounted from a second volume on the cluster
+  backup_keep: 7
+  backup_every_hours: 24
+  cycle_minutes: 15
+  full_sweep_hours: 6
+  incremental_max_pages: 5
+  full_sweep_max_pages: 100
+  details_per_cycle: 120
+  alert_no_new_hours: 6
+  portals: [immoscout, kleinanzeigen, inberlinwohnen, immowelt]

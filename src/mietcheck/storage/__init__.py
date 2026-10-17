@@ -1,1 +1,1 @@
-"""Storage layer."""
+"""Storage layer: repositories over SQLite."""

@@ -12,6 +12,7 @@ import time
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
 from pydantic import BaseModel
@@ -77,7 +78,7 @@ def looks_blocked(status_code: int, body: str) -> bool:
 def probe(client: httpx.Client, target: ProbeTarget) -> ProbeResult:
     """Fetch ``target`` once and classify the response."""
     started = time.monotonic()
-    base = {
+    base: dict[str, Any] = {
         "name": target.name,
         "category": target.category,
         "url": target.url,
