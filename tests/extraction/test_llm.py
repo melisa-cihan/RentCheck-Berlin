@@ -59,6 +59,8 @@ def test_answer_conversion_ignores_garbage(hilfe) -> None:  # type: ignore[no-un
     assert features.furnished is True and features.temporary is None
     assert features.year_built is None  # implausible year dropped
     assert features.mietspiegel == {"kue_einbaukueche": True, "whg_kein_balkon": False}
+    unsupported = to_text_features({"kue_keine_spuele": False, "bad_kein_hwb": False}, hilfe)
+    assert unsupported.mietspiegel == {}  # "false" without explicit evidence -> unknown
     assert features.comprehensive_modernisation is True
 
 

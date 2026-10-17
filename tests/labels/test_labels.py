@@ -61,9 +61,11 @@ def test_silver_answers_become_label_rows(tmp_path: Path) -> None:
 
     from mietcheck.labels.silver import schema, to_label_rows
 
-    answer = {f: "nicht erwähnt" for f in LABEL_FIELDS} | {"furnished": "ja",
-                                                         "whg_kein_balkon": "nein",
-                                                         "year_built": 1910}
+    answer = {f: "nicht erwähnt" for f in LABEL_FIELDS} | {
+        "furnished": "ja",
+        "whg_kein_balkon": "nein",
+        "year_built": 1910,
+    }
     path = tmp_path / "answers.jsonl"
     path.write_text(json.dumps({"key": "immoscout:7", "answer": json.dumps(answer)}) + "\n")
     row = to_label_rows(path)[("immoscout", "7")]

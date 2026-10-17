@@ -10,11 +10,30 @@ from mietcheck.extraction.base import FeatureExtractor, TextFeatures
 from mietcheck.extraction.llm_schema import SCOPE_FIELDS
 
 ALTBAU_MAX_YEAR = 1949
+# The 14B model often answers "false" for features a listing never mentions ("kitchen has a
+# sink"), which would narrow the OVM interval without evidence. "false" is only accepted where
+# listings really state the absence; everywhere else it is treated as unknown.
+EXPLICIT_FALSE_OK = frozenset(
+    {
+        "furnished",
+        "temporary",
+        "swap",
+        "wg_room",
+        "wbs_required",
+        "whg_kein_balkon",
+        "kue_einbaukueche",
+        "geb_ohne_aufzug_ab_5og",
+        "geb_kein_keller",
+    }
+)
 
 
 def to_text_features(answer: dict[str, Any], hilfe: Orientierungshilfe) -> TextFeatures:
     """Convert the LLM's JSON answer to :class:`TextFeatures` (unknown keys are ignored)."""
     feature_ids = hilfe.all_feature_ids()
+    answer = {
+        k: (None if v is False and k not in EXPLICIT_FALSE_OK else v) for k, v in answer.items()
+    }
     scope = {k: answer.get(k) for k in SCOPE_FIELDS if k != "comprehensive_modernisation"}
     year = answer.get("year_built")
     plausible_year = year if isinstance(year, int) and 1700 <= year <= 2030 else None
