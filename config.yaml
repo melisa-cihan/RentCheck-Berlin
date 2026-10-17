@@ -1,0 +1,24 @@
+# Central configuration. Secrets go to .env, never here.
+data_source: dummy  # dummy | real
+
+http:
+  user_agent: "MietCheck-Berlin/0.1 (university research project, BHT Berlin)"
+  timeout_s: 20
+  min_delay_s: 2.0
+  max_delay_s: 6.0
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  reference: data/reference
+  historic: data/historic
+
+mietspiegel:
+  edition: 2026
+
+legal_thresholds:  # ratio of asking rent to local comparative rent (OVM)
+  mietpreisbremse: 1.10
+  mietpreisueberhoehung: 1.20
+  mietwucher: 1.50
+  new_build_cutoff: "2014-10-01"

@@ -1,0 +1,14 @@
+# Endpoints probed by scripts/probe_sources.py. One GET each, throttled.
+- {category: portal, name: immoscout24_search, url: "https://www.immobilienscout24.de/Suche/de/berlin/berlin/wohnung-mieten"}
+- {category: portal, name: immowelt_search, url: "https://www.immowelt.de/suche/berlin/wohnungen/mieten"}
+- {category: portal, name: kleinanzeigen_search, url: "https://www.kleinanzeigen.de/s-wohnung-mieten/berlin/c203l3331"}
+- {category: portal, name: wg_gesucht_flats, url: "https://www.wg-gesucht.de/wohnungen-in-Berlin.8.2.1.0.html"}
+- {category: portal, name: inberlinwohnen, url: "https://www.inberlinwohnen.de/wohnungsfinder/"}
+- {category: reference, name: mietspiegel_site, url: "https://mietspiegel.berlin.de/"}
+- {category: geo, name: gdi_wohnlage_2015_wfs, url: "https://gdi.berlin.de/services/wfs/wohnlagenadr2015?SERVICE=WFS&REQUEST=GetCapabilities"}
+- {category: geo, name: gdi_geonetwork, url: "https://gdi.berlin.de/geonetwork/srv/api/search/records/_search?q=wohnlage"}
+- {category: geo, name: odis_plz, url: "https://daten.odis-berlin.de/de/dataset/plz/"}
+- {category: geo, name: nominatim, url: "https://nominatim.openstreetmap.org/search?q=Alexanderplatz+1+Berlin&format=json&limit=1"}
+- {category: finance, name: bundesbank_mortgage_rate, url: "https://api.statistiken.bundesbank.de/rest/data/BBIM1/M.DE.B.A2C.A.R.A.2250.EUR.N?lastNObservations=3&format=csv"}
+- {category: historic, name: wayback_cdx_immoscout_expose, url: "https://web.archive.org/cdx/search/cdx?url=immobilienscout24.de/expose/*&output=json&limit=5"}
+- {category: historic, name: rwi_geo_red, url: "https://www.rwi-essen.de/en/research-advice/further/research-data-center-ruhr-fdz/data-sets/rwi-geo-red/x-real-estate-data-and-price-indices"}

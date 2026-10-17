@@ -1,0 +1,84 @@
+"""Typed application settings loaded from ``config.yaml`` and the environment."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+CONFIG_PATH = PROJECT_ROOT / "config.yaml"
+
+
+class HttpSettings(BaseModel):
+    """Politeness and transport settings for all outgoing HTTP requests."""
+
+    user_agent: str
+    timeout_s: float
+    min_delay_s: float
+    max_delay_s: float
+
+
+class PathSettings(BaseModel):
+    """Data directory layout, relative to the project root."""
+
+    raw: Path
+    interim: Path
+    processed: Path
+    reference: Path
+    historic: Path
+
+    def resolve(self, name: str) -> Path:
+        """Return the absolute path of a configured data directory."""
+        return PROJECT_ROOT / getattr(self, name)
+
+
+class MietspiegelSettings(BaseModel):
+    """Which Mietspiegel edition the engine uses."""
+
+    edition: int
+
+
+class LegalThresholds(BaseModel):
+    """Ratios of asking rent to local comparative rent that define severity classes."""
+
+    mietpreisbremse: float
+    mietpreisueberhoehung: float
+    mietwucher: float
+    new_build_cutoff: str
+
+
+class Secrets(BaseSettings):
+    """Values that come from the environment / ``.env`` only."""
+
+    model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
+
+    mietcheck_contact_email: str = ""
+    anthropic_api_key: str = ""
+
+
+class Settings(BaseModel):
+    """Root settings object."""
+
+    data_source: Literal["dummy", "real"]
+    http: HttpSettings
+    paths: PathSettings
+    mietspiegel: MietspiegelSettings
+    legal_thresholds: LegalThresholds
+
+    @property
+    def user_agent(self) -> str:
+        """User-Agent including the contact address when one is configured."""
+        contact = Secrets().mietcheck_contact_email
+        return f"{self.http.user_agent} contact:{contact}" if contact else self.http.user_agent
+
+
+@lru_cache(maxsize=1)
+def get_settings(path: Path = CONFIG_PATH) -> Settings:
+    """Load and validate the YAML configuration once per process."""
+    with path.open(encoding="utf-8") as fh:
+        return Settings.model_validate(yaml.safe_load(fh))
