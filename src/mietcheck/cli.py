@@ -309,6 +309,30 @@ def labels_sample(n: int = 120, seed: int = 42, db: str | None = None) -> None:
     typer.echo(frame["portal"].value_counts().to_string())
 
 
+@labels_app.command("silver-export")
+def labels_silver_export() -> None:
+    """Write requests for the silver-standard labeller (copy to the cluster afterwards)."""
+    import pandas as pd
+
+    from mietcheck.labels.silver import export
+
+    labels_dir = get_settings().paths.resolve("raw").parent / "labels"
+    count = export(pd.read_parquet(labels_dir / "sample.parquet"), labels_dir / "silver")
+    typer.echo(f"{count} requests -> {labels_dir / 'silver'}")
+
+
+@labels_app.command("silver-import")
+def labels_silver_import(answers: str = "data/labels/silver/answers.jsonl") -> None:
+    """Turn the labeller's answers into data/labels/labels_qwen72b.csv."""
+    from mietcheck.labels.schema import write_labels
+    from mietcheck.labels.silver import ANNOTATOR, to_label_rows
+
+    labels_dir = get_settings().paths.resolve("raw").parent / "labels"
+    rows = to_label_rows(Path(answers))
+    write_labels(labels_dir / f"labels_{ANNOTATOR}.csv", rows)
+    typer.echo(f"{len(rows)} silver labels -> labels_{ANNOTATOR}.csv")
+
+
 @labels_app.command("evaluate")
 def labels_evaluate(
     annotator: str = "melisa",
@@ -319,11 +343,8 @@ def labels_evaluate(
     """Precision/recall of regex and LLM extraction against your labels."""
     import pandas as pd
 
-    from mietcheck.extraction.base import TextFeatures
-    from mietcheck.extraction.llm_batch_io import read_answers
-    from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor
-    from mietcheck.extraction.regex_extractor import RegexExtractor
-    from mietcheck.labels.evaluate import cohens_kappa, scores
+    from mietcheck.labels.evaluate import cohens_kappa
+    from mietcheck.labels.run import evaluate_extractors
     from mietcheck.labels.schema import read_labels
     from mietcheck.reference.loader import load_orientierungshilfe
 
@@ -332,30 +353,17 @@ def labels_evaluate(
     labels = read_labels(labels_dir / f"labels_{annotator}.csv")
     if not labels:
         raise typer.BadParameter(f"no labels for annotator {annotator!r}")
-    sample = pd.read_parquet(labels_dir / "sample.parquet")
-    texts: dict[tuple[str, str], tuple[str, str]] = {
-        (str(r.portal), str(r.listing_id)): (str(r.title), str(r.description))
-        for r in sample.itertuples()
-    }
     hilfe = load_orientierungshilfe(
         settings.paths.resolve("reference") / f"spanneneinordnung_{edition}.yaml"
     )
-    regex = RegexExtractor()
-    llm = PrecomputedLLMExtractor(read_answers(Path(llm_answers)), hilfe)
-
-    def run_regex(portal: str, listing_id: str) -> TextFeatures:
-        return regex.extract(*texts[(portal, listing_id)])
-
-    def run_llm(portal: str, listing_id: str) -> TextFeatures:
-        llm.select(portal, listing_id)
-        return llm.extract(None, None)
-
-    covered = {k: v for k, v in labels.items() if llm.has_answer(*k)}
-    typer.echo(f"{len(labels)} labelled, {len(covered)} with an LLM answer")
-    table = scores(covered, {"regex": run_regex, "llm": run_llm})
-    out = settings.paths.resolve("processed") / f"extraction_eval_{annotator}.csv"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(out, index=False)
+    table, diffs, covered = evaluate_extractors(
+        labels, pd.read_parquet(labels_dir / "sample.parquet"), Path(llm_answers), hilfe
+    )
+    typer.echo(f"{len(labels)} labelled, {covered} with an LLM answer")
+    out = settings.paths.resolve("processed")
+    out.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out / f"extraction_eval_{annotator}.csv", index=False)
+    diffs.to_csv(out / f"extraction_disagreements_{annotator}.csv", index=False)
     typer.echo(table.pivot(index="field", columns="extractor", values="f1").round(2).to_string())
     if second:
         kappa = cohens_kappa(labels, read_labels(labels_dir / f"labels_{second}.csv"))

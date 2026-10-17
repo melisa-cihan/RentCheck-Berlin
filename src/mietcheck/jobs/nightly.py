@@ -17,12 +17,16 @@ import pandas as pd
 import structlog
 
 from mietcheck.collector.http import PoliteClient
+from mietcheck.domain.orientierungshilfe import Orientierungshilfe
 from mietcheck.extraction.llm_batch_io import export_requests, read_answers
 from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor
 from mietcheck.extraction.regex_extractor import RegexExtractor
 from mietcheck.geo.boundaries import LAYERS, download_layer, enrich_addresses
 from mietcheck.geo.wfs import iter_features
 from mietcheck.geo.wohnlage_index import WohnlageIndex
+from mietcheck.labels.run import evaluate_extractors
+from mietcheck.labels.schema import write_labels
+from mietcheck.labels.silver import ANNOTATOR, to_label_rows
 from mietcheck.processing.pipeline import iter_listings, process
 from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
 from mietcheck.storage.sqlite_repo import utcnow
@@ -46,6 +50,10 @@ class NightlyPaths:
     @property
     def processed(self) -> Path:
         return self.backup_root / "processed"
+
+    @property
+    def labels(self) -> Path:
+        return self.backup_root / "labels"
 
 
 def newest_backup(backup_root: Path) -> Path:
@@ -116,8 +124,24 @@ def run_nightly(
         if "rent_class" in frame
         else {},
     }
+    summary["extraction_eval"] = _evaluate_if_labelled(paths, hilfe)
     (paths.processed / "nightly_summary.json").write_text(
         json.dumps(summary, indent=2, default=str), encoding="utf-8"
     )
     log.info("nightly.done", **{k: v for k, v in summary.items() if k != "rent_class"})
     return summary
+
+
+def _evaluate_if_labelled(paths: NightlyPaths, hilfe: Orientierungshilfe) -> str:
+    """Score the extractors against silver labels once the labelling job has finished."""
+    answers, sample_path = paths.labels / "answers.jsonl", paths.labels / "sample.parquet"
+    if not (answers.exists() and sample_path.exists()):
+        return "skipped: no silver labels yet"
+    labels = to_label_rows(answers)
+    table, diffs, covered = evaluate_extractors(
+        labels, pd.read_parquet(sample_path), paths.llm, hilfe
+    )
+    write_labels(paths.labels / f"labels_{ANNOTATOR}.csv", labels)
+    table.to_csv(paths.processed / "extraction_eval.csv", index=False)
+    diffs.to_csv(paths.processed / "extraction_disagreements.csv", index=False)
+    return f"{len(labels)} silver labels, {covered} with LLM answer, {len(diffs)} disagreements"

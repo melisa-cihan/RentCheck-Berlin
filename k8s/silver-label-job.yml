@@ -1,0 +1,39 @@
+# Silver-standard labelling with a larger model (Qwen2.5-72B-AWQ, needs >= 80 GB GPU memory).
+# Reads/writes /backup/labels on the shared volume. See docs/methodology.md (extraction eval).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mietcheck-silver-labels
+  labels: {app: mietcheck, role: labels}
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels: {app: mietcheck, role: labels}
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: nvidia.com/gpu.memory, operator: Gt, values: ["80000"]}
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.8.5
+          command: ["python3", "/backup/labels/llm_batch.py", "--dir", "/backup/labels",
+                    "--model", "Qwen/Qwen2.5-72B-Instruct-AWQ", "--chunk", "64"]
+          env:
+            - {name: HF_HOME, value: /backup/hf-cache}
+          resources:
+            requests: {cpu: "4", memory: 48Gi, nvidia.com/gpu: 1, ephemeral-storage: 20Gi}
+            limits: {cpu: "8", memory: 64Gi, nvidia.com/gpu: 1, ephemeral-storage: 30Gi}
+          volumeMounts:
+            - {name: backup, mountPath: /backup}
+            - {name: dshm, mountPath: /dev/shm}
+      volumes:
+        - name: backup
+          persistentVolumeClaim: {claimName: mietcheck-backup}
+        - name: dshm
+          emptyDir: {medium: Memory, sizeLimit: 16Gi}

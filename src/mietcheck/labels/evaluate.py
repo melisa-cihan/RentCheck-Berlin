@@ -83,3 +83,31 @@ def cohens_kappa(
         kappa = (observed - expected) / (1 - expected) if expected < 1 else 1.0
         rows.append({"field": field, "n": n, "agreement": observed, "kappa": kappa})
     return pd.DataFrame(rows)
+
+
+def disagreements(
+    labels: Mapping[tuple[str, str], Mapping[str, str]],
+    predictors: Mapping[str, Predictor],
+    texts: Mapping[tuple[str, str], tuple[str, str]],
+) -> pd.DataFrame:
+    """One row per (listing, field) where any extractor differs from the label."""
+    rows = []
+    outputs = {name: {k: p(*k) for k in labels} for name, p in predictors.items()}
+    for key, label in labels.items():
+        for field in LABEL_FIELDS:
+            truth = VALUES.get(label.get(field, ""), None)
+            guesses = {name: predicted(outputs[name][key], field) for name in predictors}
+            if any((g is True) != (truth is True) for g in guesses.values()):
+                title, description = texts.get(key, ("", ""))
+                rows.append(
+                    {
+                        "portal": key[0],
+                        "listing_id": key[1],
+                        "field": field,
+                        "label": label.get(field, ""),
+                        **guesses,
+                        "title": title,
+                        "description": description[:1500],
+                    }
+                )
+    return pd.DataFrame(rows)

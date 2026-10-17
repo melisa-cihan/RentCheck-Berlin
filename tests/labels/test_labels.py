@@ -54,3 +54,19 @@ def test_scores_and_kappa() -> None:
 
     kappa = cohens_kappa(labels, labels)
     assert (kappa.kappa == 1.0).all()
+
+
+def test_silver_answers_become_label_rows(tmp_path: Path) -> None:
+    import json
+
+    from mietcheck.labels.silver import schema, to_label_rows
+
+    answer = {f: "nicht erwähnt" for f in LABEL_FIELDS} | {"furnished": "ja",
+                                                         "whg_kein_balkon": "nein",
+                                                         "year_built": 1910}
+    path = tmp_path / "answers.jsonl"
+    path.write_text(json.dumps({"key": "immoscout:7", "answer": json.dumps(answer)}) + "\n")
+    row = to_label_rows(path)[("immoscout", "7")]
+    assert (row["furnished"], row["whg_kein_balkon"], row["kue_einbaukueche"]) == ("ja", "nein", "")
+    assert row["year_built"] == "1910" and row["annotator"] == "qwen72b"
+    assert set(schema()["required"]) == {*LABEL_FIELDS, "year_built"}

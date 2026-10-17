@@ -20,4 +20,4 @@ spec:
   storageClassName: shared
   resources:
     requests:
-      storage: 50Gi
+      storage: 120Gi
