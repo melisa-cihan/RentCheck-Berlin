@@ -270,6 +270,28 @@ def llm_export(db: str | None = None, edition: int = 2026) -> None:
     typer.echo(f"{count} requests -> {_llm_dir(settings)}")
 
 
+@app.command()
+def nightly(
+    backup_root: Annotated[str, typer.Option(help="Mount point of the shared volume.")] = "/backup",
+    edition: int = 2026,
+    json_logs: JsonLogs = True,
+) -> None:
+    """Nightly cluster job: LLM export + full processing from the newest DB backup."""
+    from mietcheck.jobs.nightly import NightlyPaths, run_nightly
+
+    configure_logging(json_logs)
+    settings = get_settings()
+    root = Path(backup_root)
+    paths = NightlyPaths(
+        backup_root=root, work=root / "work", reference=settings.paths.resolve("reference")
+    )
+    client = PoliteClient(settings.user_agent, 120, 1, 2)
+    try:
+        typer.echo(json.dumps(run_nightly(client, paths, edition), indent=2, default=str))
+    finally:
+        client.close()
+
+
 @app.command("refetch-incomplete")
 def refetch_incomplete(portal: str = "kleinanzeigen", required_key: str = "details") -> None:
     """Queue detail pages again whose stored content lacks ``required_key``."""

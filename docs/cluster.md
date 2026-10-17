@@ -26,6 +26,24 @@ changes.
   listing arrived in 6 h.
 - Gaps are visible afterwards from the `runs` table (one row per crawl/detail run).
 
+## Automation (runs without the laptop)
+
+| When (Europe/Berlin) | Object | What |
+|---|---|---|
+| continuously | Deployment `mietcheck-collector` | live collection (15 min cadence per portal) + Wayback backfill; DB backup to the shared volume every 6 h |
+| 02:30 daily | CronJob `mietcheck-nightly` (CPU) | newest DB backup → LLM request export → full processing → `/backup/processed/listings.parquet` + `nightly_summary.json` |
+| 03:30 daily | CronJob `mietcheck-llm-nightly` (GPU) | answers new LLM requests (resumable, quick when nothing is new) |
+
+The nightly jobs run from `/backup/app` (code copied there by `scripts/deploy_code.sh`) and
+keep their own venv in `/backup/venv`. Results reach the laptop with `make sync`
+(`scripts/sync_from_cluster.sh`), whenever it is online with VPN.
+
+```bash
+make sync                                                     # pull newest results
+kubectl create job nightly-manual --from=cronjob/mietcheck-nightly   # run now
+kubectl get cronjobs; kubectl get jobs -l app=mietcheck
+```
+
 ## Common commands
 
 ```bash

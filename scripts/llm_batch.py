@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--model", default="Qwen/Qwen2.5-14B-Instruct-AWQ")
     parser.add_argument("--max-model-len", type=int, default=8192)
     parser.add_argument("--chunk", type=int, default=256)
+    parser.add_argument("--limit", type=int, default=0, help="only the first N open requests")
     args = parser.parse_args()
 
     from vllm import LLM, SamplingParams
@@ -33,6 +34,8 @@ def main() -> None:
     if answers_path.exists():
         done = {json.loads(line)["key"] for line in answers_path.open()}
     todo = [r for r in requests if r["key"] not in done]
+    if args.limit:
+        todo = todo[: args.limit]
     print(f"{len(requests)} requests, {len(done)} done, {len(todo)} to do", flush=True)
     if not todo:
         return

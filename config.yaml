@@ -27,8 +27,8 @@ collector:
   db_path: data/raw/mietcheck.db
   status_path: data/raw/status.json
   backup_dir: data/backup          # mounted from a second volume on the cluster
-  backup_keep: 7
-  backup_every_hours: 24
+  backup_keep: 12          # 3 days at 6 h
+  backup_every_hours: 6
   cycle_minutes: 15
   full_sweep_hours: 6
   incremental_max_pages: 5

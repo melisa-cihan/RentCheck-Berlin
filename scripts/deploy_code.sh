@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
-# Copy the current code into the running collector pod and restart it.
+# Copy the current code to the cluster and restart the collector.
+#   /data/app          (data volume)   used by the collector and historic containers
+#   /backup/app        (shared volume) used by the nightly CronJobs
 # Usage: scripts/deploy_code.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 POD=$(kubectl get pod -l app=mietcheck,role=collector -o jsonpath='{.items[0].metadata.name}')
-echo "Syncing code into ${POD}:/data/app"
-COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude .git --exclude data \
+SHARED=/data/app/data/backup/app   # the shared volume is mounted at data/backup in this pod
+
+echo "Syncing code into ${POD}:/data/app and the shared volume"
+# Ship committed reference data (data/reference) but no local raw/interim/processed data.
+COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude .git \
+  --exclude ./data/raw --exclude ./data/interim --exclude ./data/processed \
+  --exclude ./data/snapshots --exclude ./data/historic --exclude ./data/backup \
   --exclude '__pycache__' --exclude '*.egg-info' . |
-  kubectl exec -i "$POD" -- sh -c 'mkdir -p /data/app && tar xzf - -C /data/app'
+  kubectl exec -i "$POD" -c collector -- sh -c \
+    "mkdir -p /data/app $SHARED && tee /tmp/code.tgz | tar xzf - -C /data/app &&
+     tar xzf /tmp/code.tgz -C $SHARED && rm /tmp/code.tgz"
+
 kubectl rollout restart deployment/mietcheck-collector
 kubectl rollout status deployment/mietcheck-collector --timeout=600s
 
