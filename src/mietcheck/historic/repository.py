@@ -70,6 +70,15 @@ class HistoricRepository:
             )
         return cursor.rowcount
 
+    def requeue(self, source: str, status: str) -> int:
+        """Put processed captures with ``status`` back into the queue (e.g. after a new parser)."""
+        with self._conn:
+            cursor = self._conn.execute(
+                "UPDATE captures SET status = 'pending' WHERE source = ? AND status = ?",
+                (source, status),
+            )
+        return cursor.rowcount
+
     def pending(self, source: str, limit: int) -> list[Capture]:
         """Unprocessed captures, oldest first."""
         rows = self._conn.execute(

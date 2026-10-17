@@ -22,8 +22,6 @@ from mietcheck.historic.service import HistoricService
 from mietcheck.historic.wayback import WaybackClient
 from mietcheck.logging_config import configure_logging
 from mietcheck.reference.download import download_mietspiegel
-from mietcheck.reference.loader import table_path, write_table_csv
-from mietcheck.reference.mietspiegel_pdf import parse_pdf
 from mietcheck.settings import Settings, get_settings
 from mietcheck.storage.sqlite_repo import ListingRepository
 
@@ -186,6 +184,18 @@ def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
             time.sleep(repeat_hours * 3600)
 
 
+@historic_app.command("requeue")
+def historic_requeue(status: str = "empty") -> None:
+    """Re-process captures with the given status (after adding or fixing a parser)."""
+    settings = get_settings()
+    repo = HistoricRepository(settings.historic.resolve_db())
+    try:
+        for source in settings.historic.sources:
+            typer.echo(f"{source}: {repo.requeue(source, status)} captures requeued")
+    finally:
+        repo.close()
+
+
 @historic_app.command("status")
 def historic_status() -> None:
     """Print capture and listing counts per year."""
@@ -218,6 +228,10 @@ def reference_download() -> None:
 @reference_app.command("build")
 def reference_build(edition: list[int] = [2026]) -> None:  # noqa: B006
     """Parse downloaded Mietspiegel PDFs into ``data/reference/mietspiegel_<edition>.csv``."""
+    # Imported here so the collector does not load the PDF stack.
+    from mietcheck.reference.loader import table_path, write_table_csv
+    from mietcheck.reference.mietspiegel_pdf import parse_pdf
+
     settings = get_settings()
     raw = settings.paths.resolve("raw") / "reference"
     for year in edition:

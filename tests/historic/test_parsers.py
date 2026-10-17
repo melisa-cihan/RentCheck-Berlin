@@ -85,3 +85,40 @@ def test_immoscout_2016_layout_drops_contact() -> None:
     assert entry["tags"] == ["Einbauküche"]
     assert entry["has_company"] is True
     assert "Beispiel" not in json.dumps(entry)
+
+
+PAGE_2010 = """
+<ol><li>
+  <h3><a href="/expose/40658398?"> Ruhige Wohnung </a>
+    <em class="is24-tag19">Balkon</em><em class="is24-tag52">Provisionsfrei</em></h3>
+  <div><dl class="is24-res-details">
+    <dt class="is24-c">Kaltmiete: </dt><dd class="is24-c">233.6 EUR</dd>
+    <dt> Wohnfl&auml;che: </dt><dd>46.72 m&sup2;</dd><dt>Zimmer: </dt><dd>1.0 </dd>
+  </dl>
+  <p class="is24-address"><span class="realEstateId is24-hide">40658398</span>
+    <span class="address is24-hide">Jadeweg 11 d, Spandau (Spandau), Berlin</span></p>
+  </div>
+</li></ol>
+"""
+
+
+def test_immoscout_2010_layout_uses_dot_decimals() -> None:
+    [entry] = parse_capture("immoscout", PAGE_2010)
+    assert entry["listing_id"] == "40658398"
+    assert (entry["rent_cold"], entry["area_m2"], entry["rooms"]) == (233.6, 46.72, 1.0)
+    assert entry["tags"] == ["Balkon", "Provisionsfrei"]
+    assert entry["address"] == "Jadeweg 11 d, Spandau (Spandau), Berlin"
+
+
+def test_decode_html_respects_meta_charset() -> None:
+    from mietcheck.historic.wayback import decode_html
+
+    latin = '<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">Wohnfläche'
+    assert decode_html(latin.encode("latin-1")).endswith("Wohnfläche")
+    assert decode_html("Wohnfläche".encode()) == "Wohnfläche"
+
+
+def test_decode_html_falls_back_to_latin1() -> None:
+    from mietcheck.historic.wayback import decode_html
+
+    assert decode_html("<p>Wohnfläche</p>".encode("latin-1")) == "<p>Wohnfläche</p>"
