@@ -8,9 +8,12 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Annotated
 
+import httpx
+import structlog
 import typer
 
 from mietcheck.collector.adapters import ADAPTERS
+from mietcheck.collector.errors import CollectorError
 from mietcheck.collector.http import PoliteClient
 from mietcheck.collector.scheduler import CollectorLoop, PortalWorker
 from mietcheck.collector.service import CollectionService
@@ -21,6 +24,7 @@ from mietcheck.logging_config import configure_logging
 from mietcheck.settings import Settings, get_settings
 from mietcheck.storage.sqlite_repo import ListingRepository
 
+log = structlog.get_logger(__name__)
 app = typer.Typer(help="MietCheck Berlin pipeline.", no_args_is_help=True)
 historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", no_args_is_help=True)
 app.add_typer(historic_app, name="historic")
@@ -159,7 +163,11 @@ def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
             for source, source_cfg in cfg.sources.items():
                 repo.purge_pending_without(source, source_cfg.must_contain)
                 for prefix in source_cfg.prefixes:
-                    services[source].enumerate(prefix, source_cfg.must_contain)
+                    try:
+                        services[source].enumerate(prefix, source_cfg.must_contain)
+                    except (CollectorError, httpx.HTTPError) as exc:
+                        # Archive unavailable: process what is queued, enumerate again later.
+                        log.warning("historic.enumerate_failed", prefix=prefix, error=str(exc))
             while any(repo.pending(source, 1) for source in services):
                 for service in services.values():
                     service.process(cfg.batch_size)

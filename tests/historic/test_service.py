@@ -50,3 +50,18 @@ def test_purge_removes_non_matching_pending(tmp_path: Path) -> None:
     assert repo.purge_pending_without("immoscout", "/wohnung-miete/berlin/berlin") == 1
     assert [c.digest for c in repo.pending("immoscout", 10)] == ["a"]
     repo.close()
+
+
+class OfflineWayback(FakeWayback):
+    def fetch(self, capture: Capture) -> str:
+        return "<html><title>Internet Archive: Temporarily Offline</title></html>"
+
+
+def test_archive_error_page_keeps_capture_pending(tmp_path: Path) -> None:
+    repo = HistoricRepository(tmp_path / "h.db")
+    repo.enqueue("immoscout", [_capture("http://x/Wohnung-Miete/Berlin/Berlin", "a")])
+    service = HistoricService("immoscout", OfflineWayback([]), repo)  # type: ignore[arg-type]
+
+    assert service.process(10) == 0
+    assert len(repo.pending("immoscout", 10)) == 1
+    repo.close()

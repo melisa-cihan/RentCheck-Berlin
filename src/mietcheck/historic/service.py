@@ -12,6 +12,9 @@ from mietcheck.historic.wayback import WaybackClient
 
 log = structlog.get_logger(__name__)
 ENQUEUE_BATCH = 500
+# An archived portal page always mentions the portal's domain; the archive's own error pages
+# ("Temporarily Offline", rate-limit notices) do not.
+PORTAL_MARKERS = {"immoscout": "immobilienscout24"}
 
 
 class HistoricService:
@@ -53,6 +56,9 @@ class HistoricService:
                 log.warning("historic.fetch_failed", url=capture.original, error=str(exc))
                 self._repo.save_result(self._source, capture, [], "failed")
                 continue
+            if not self._looks_like_portal_page(html):
+                log.warning("historic.archive_error_page", url=capture.original)
+                break
             listings = parse_capture(self._source, html)
             self._repo.save_result(
                 self._source, capture, listings, "parsed" if listings else "empty"
@@ -60,3 +66,7 @@ class HistoricService:
             extracted += len(listings)
         log.info("historic.processed", source=self._source, listings=extracted)
         return extracted
+
+    def _looks_like_portal_page(self, html: str) -> bool:
+        marker = PORTAL_MARKERS.get(self._source, self._source)
+        return marker in html[:200_000].lower()
