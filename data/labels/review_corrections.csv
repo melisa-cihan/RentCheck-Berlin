@@ -1,0 +1,118 @@
+portal,listing_id,field,value,reason
+immoscout,161393963,first_occupancy,,new building/renovation is not explicit Erstbezug
+kleinanzeigen,3541719089,first_occupancy,,new building/renovation is not explicit Erstbezug
+kleinanzeigen,3543206653,first_occupancy,,new building/renovation is not explicit Erstbezug
+immoscout,169286334,first_occupancy,,new building/renovation is not explicit Erstbezug
+immoscout,169286395,first_occupancy,,new building/renovation is not explicit Erstbezug
+immoscout,168927833,first_occupancy,,new building/renovation is not explicit Erstbezug
+immoscout,171143079,first_occupancy,nein,text says Zweitbezug
+immoscout,153258619,first_occupancy,,new building/renovation is not explicit Erstbezug
+kleinanzeigen,3514459093,first_occupancy,,new building/renovation is not explicit Erstbezug
+immoscout,108357384,first_occupancy,,new building/renovation is not explicit Erstbezug
+immoscout,170098887,first_occupancy,,new building/renovation is not explicit Erstbezug
+kleinanzeigen,3542489912,first_occupancy,,new building/renovation is not explicit Erstbezug
+kleinanzeigen,3258445336,first_occupancy,,new building/renovation is not explicit Erstbezug
+kleinanzeigen,3540452317,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,170699852,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,170535451,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,167116751,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3300380600,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,171382283,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3414081984,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,169184550,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,149372775,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,170487818,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3514219915,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,169641326,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,167295792,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3454933637,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,168452824,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,164183023,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,160409469,umf_ruhig,nein,text says belebte Wohnlage
+kleinanzeigen,3302933409,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3355936133,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,168461739,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3541250475,umf_ruhig,,green/water/central location is not an explicitly quiet location
+immoscout,170645107,umf_ruhig,,green/water/central location is not an explicitly quiet location
+kleinanzeigen,3251795640,kue_einbaukueche,,kitchen without equipment
+immoscout,171256968,kue_einbaukueche,,open kitchen without equipment
+kleinanzeigen,3543756104,kue_einbaukueche,,open kitchen without equipment
+immoscout,169317484,kue_einbaukueche,,open kitchen without equipment
+immoscout,171818261,kue_einbaukueche,,only connections for appliances
+kleinanzeigen,3542362384,kue_einbaukueche,,shared kitchen
+kleinanzeigen,3541250546,kue_einbaukueche,,kitchen mentioned without equipment
+kleinanzeigen,3542760654,kue_einbaukueche,,separate kitchen without equipment
+kleinanzeigen,3165936809,kue_einbaukueche,,large kitchen without equipment
+kleinanzeigen,3250135420,kue_einbaukueche,,kitchen of previous tenant for sale
+immoscout,164121883,kue_einbaukueche,,kitchen mentioned without equipment
+kleinanzeigen,3300401517,kue_einbaukueche,,kitchen mentioned without equipment
+kleinanzeigen,3300362870,kue_einbaukueche,,kitchen of previous tenant against compensation
+immoscout,171725862,kue_einbaukueche,,own kitchen without equipment details
+immoscout,170297218,kue_einbaukueche,,kitchen layout only
+kleinanzeigen,3542069577,kue_einbaukueche,,kitchen of previous tenant must be bought
+immoscout,170156922,kue_einbaukueche,,kitchen mentioned without equipment
+kleinanzeigen,3534276779,kue_einbaukueche,,separate kitchen without equipment
+kleinanzeigen,3259291116,kue_einbaukueche,,open kitchen without equipment
+immoscout,164838780,kue_einbaukueche,,open kitchen without equipment
+kleinanzeigen,3541250475,kue_einbaukueche,,open kitchen without equipment
+immoscout,170708551,kue_einbaukueche,,open kitchen without equipment
+immoscout,170937617,furnished,,furniture only optional
+kleinanzeigen,3521187321,furnished,,"room sublet, furniture not stated"
+immoscout,164838564,furnished,ja,text: voll möblierte Wohneinheiten
+immoscout,164838780,furnished,ja,text: voll möblierte Wohneinheiten
+immoscout,171118144,temporary,,stay wording only
+kleinanzeigen,3543756104,temporary,,"Nachmieter wanted, no fixed term"
+kleinanzeigen,3487818827,temporary,,minimum term is not a fixed term
+immoscout,169991960,temporary,,"index rent, no fixed term"
+immoscout,166288999,temporary,,minimum term is not a fixed term
+immoscout,170586255,temporary,,minimum term is not a fixed term
+kleinanzeigen,3475480429,temporary,,"Nachmieter wanted, no fixed term"
+kleinanzeigen,3541942208,temporary,,"deposit instalments, no fixed term"
+kleinanzeigen,3258707160,temporary,,notice waiver is not a fixed term
+kleinanzeigen,3487154581,temporary,,"Nachmieter wanted, no fixed term"
+kleinanzeigen,3542019347,temporary,,no fixed term stated
+immoscout,170365410,temporary,,minimum term is not a fixed term
+immoscout,170645107,temporary,,no fixed term stated
+kleinanzeigen,3541942208,whg_hochwertiger_boden,,"new floor, material not stated"
+immoscout,171143079,whg_hochwertiger_boden,,easy-care flooring is not high-quality
+kleinanzeigen,3300463787,whg_hochwertiger_boden,,"new floor, material not stated"
+immoscout,170699924,whg_hochwertiger_boden,,no floor statement
+immoscout,170297218,whg_hochwertiger_boden,,no floor statement
+immoscout,168452913,whg_hochwertiger_boden,ja,"text lists Fliesen, Parkett"
+immoscout,168452272,whg_hochwertiger_boden,ja,"text lists Fliesen, Parkett"
+immoscout,168453800,whg_hochwertiger_boden,ja,"text lists Fliesen, Parkett"
+immoscout,168453703,whg_hochwertiger_boden,ja,"text lists Fliesen, Parkett"
+immoscout,168452788,whg_hochwertiger_boden,ja,"text lists Fliesen, Parkett"
+immoscout,168452525,whg_hochwertiger_boden,ja,"text lists Fliesen, Parkett"
+immoscout,145525216,bad_separate_dusche,ja,text names bathtub and shower
+kleinanzeigen,3300492985,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,169863027,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,167116751,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,169661562,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,169284730,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,169957401,bad_separate_dusche,ja,text names bathtub and shower
+kleinanzeigen,3541250529,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,166314825,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,170297218,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,170708551,bad_separate_dusche,ja,text names bathtub and shower
+immoscout,170614319,bad_separate_dusche,ja,text names bathtub and shower
+kleinanzeigen,3542949509,bad_separate_dusche,ja,text names bathtub and shower
+kleinanzeigen,3116528442,comprehensive_modernisation,,tenant renovation is not comprehensive modernisation
+immoscout,169413928,comprehensive_modernisation,,sanierter Altbau without extent
+immoscout,170073589,comprehensive_modernisation,,freshly renovated only
+kleinanzeigen,3250135420,comprehensive_modernisation,,tenant renovation
+immoscout,169957401,comprehensive_modernisation,,"renovation in progress, extent unknown"
+immoscout,170487818,comprehensive_modernisation,,"renovated, extent unknown"
+kleinanzeigen,3527646065,comprehensive_modernisation,,renovated is not modernised
+immoscout,162521574,comprehensive_modernisation,,"renovated under monument rules, extent unknown"
+immoscout,166118927,comprehensive_modernisation,,renovated is not modernised
+kleinanzeigen,3478801477,comprehensive_modernisation,,renovated is not modernised
+immoscout,169702262,comprehensive_modernisation,,renovated is not modernised
+immoscout,169286334,whg_fussbodenheizung,,"ceiling heating, not floor heating"
+immoscout,169286395,whg_fussbodenheizung,,"ceiling heating, not floor heating"
+kleinanzeigen,3515228039,whg_stuck,,"high ceilings/floorboards, no stucco"
+kleinanzeigen,3412890118,whg_stuck,,"high ceilings/floorboards, no stucco"
+kleinanzeigen,3460834225,whg_stuck,,"high ceilings/floorboards, no stucco"
+immoscout,153258619,geb_aufzug_unter_5og,,no lift mentioned
+kleinanzeigen,3302933409,geb_aufzug_unter_5og,,no lift mentioned
+immoscout,165070754,geb_videosprechanlage,,"digital locking system, no video intercom"

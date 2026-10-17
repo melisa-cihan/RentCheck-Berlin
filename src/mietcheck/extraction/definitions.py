@@ -16,8 +16,9 @@ DEFINITIONS: dict[str, str] = {
     # scope
     "furnished": "Wohnung wird möbliert oder teilmöbliert vermietet (Möbel inklusive). "
     "Eine Einbauküche allein ist KEINE Möblierung.",
-    "temporary": "Mietvertrag ausdrücklich befristet, Zwischenmiete, Untermiete auf Zeit oder "
-    "'Wohnen auf Zeit'. 'Verfügbar ab' ist KEINE Befristung.",
+    "temporary": "Mietvertrag ausdrücklich befristet / mit festem Enddatum, Zwischenmiete, "
+    "Untermiete auf Zeit oder 'Wohnen auf Zeit'. KEINE Befristung: 'verfügbar ab', "
+    "Mindestmietdauer, Kündigungsverzicht, 'Nachmieter gesucht'.",
     "swap": "Wohnungstausch-Angebot: Inserent sucht im Gegenzug eine andere Wohnung.",
     "wg_room": "Es wird nur ein einzelnes Zimmer in einer Wohngemeinschaft vermietet. "
     "'WG-geeignet' bedeutet NICHT WG-Zimmer.",
@@ -27,7 +28,8 @@ DEFINITIONS: dict[str, str] = {
     "'Neubau' allein ist KEIN Erstbezug.",
     "comprehensive_modernisation": "Ausdrücklich umfassend modernisiert / kernsaniert / "
     "vollsaniert (Wohnung oder Gebäude grundlegend erneuert). Einzelne Renovierungen "
-    "(Malerarbeiten, neuer Boden, neues Bad) und 'Neubau' zählen NICHT.",
+    "(Malerarbeiten, neuer Boden, neues Bad), 'vollständig renoviert', 'frisch saniert' ohne "
+    "Umfang und 'Neubau' zählen NICHT.",
     # Bad/WC
     "bad_dielenboden": "Holzdielen als Fußboden IM BAD (nicht in Wohnräumen).",
     "bad_hochwertig": "Bad ausdrücklich hochwertig ausgestattet (z. B. hochwertige "
@@ -49,8 +51,10 @@ DEFINITIONS: dict[str, str] = {
     # Küche
     "kue_hochwertiger_boden": "Hochwertiger Boden IN DER KÜCHE (Fliesen, Parkett, Naturstein, "
     "hochwertiges Linoleum). Laminat/Vinyl zählt NICHT.",
-    "kue_einbaukueche": "Einbauküche / EBK (eingebaute Küche mit Schränken, Herd, Spüle) "
-    "wird mitvermietet. 'Große Küche' oder 'offene Küche' allein ist KEINE Einbauküche.",
+    "kue_einbaukueche": "Einbauküche / EBK vom Vermieter mitvermietet: eingebaute oder voll "
+    "ausgestattete Küche mit Schränken, Herd, Spüle (auch Pantryküche/Kitchenette mit Geräten). "
+    "'Große/offene/separate Küche' ohne Ausstattung ist KEINE Einbauküche. Küche des Vormieters "
+    "gegen Ablöse/Abstand zählt NICHT.",
     "kue_ceran_induktion": "Ceran- oder Induktionskochfeld.",
     "kue_dunstabzug": "Dunstabzugshaube.",
     "kue_geraete": "Mitvermietete Geräte: Kühlschrank, Gefrierschrank oder Geschirrspüler.",
@@ -60,7 +64,8 @@ DEFINITIONS: dict[str, str] = {
     "Kellerabteil zählt NICHT (das ist außerhalb der Wohnung).",
     "whg_grosser_balkon": "Großer Balkon / Terrasse / Loggia / Dachterrasse (mind. 4 m² oder "
     "ausdrücklich groß/geräumig). Ein Balkon ohne Größenhinweis: null.",
-    "whg_fussbodenheizung": "Fußbodenheizung in der Wohnung (überwiegend / in den Wohnräumen).",
+    "whg_fussbodenheizung": "Fußbodenheizung in der Wohnung (überwiegend / in den Wohnräumen). "
+    "Deckenheizung zählt NICHT.",
     "whg_stuck": "Stuck, Deckenrosetten, Täfelung oder vergleichbare aufwändige Decken- und "
     "Wandverkleidung.",
     "whg_verschattung": "Außen angebrachte Rollläden, Jalousien, Raffstores oder Markisen an "
