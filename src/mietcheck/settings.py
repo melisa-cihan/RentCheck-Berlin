@@ -75,6 +75,13 @@ class CollectorSettings(BaseModel):
         return path if path.is_absolute() else PROJECT_ROOT / path
 
 
+class HistoricSource(BaseModel):
+    """URL prefixes to enumerate for one portal and a substring every capture must contain."""
+
+    must_contain: str
+    prefixes: list[str]
+
+
 class HistoricSettings(BaseModel):
     """Wayback Machine backfill of historic listings."""
 
@@ -83,7 +90,7 @@ class HistoricSettings(BaseModel):
     pause_minutes: float
     min_delay_s: float
     max_delay_s: float
-    sources: dict[str, list[str]]
+    sources: dict[str, HistoricSource]
 
     def resolve_db(self) -> Path:
         """Absolute path of the historic database."""

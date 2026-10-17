@@ -130,9 +130,10 @@ def historic_enumerate(json_logs: JsonLogs = False) -> None:
     configure_logging(json_logs)
     settings = get_settings()
     with _historic(settings) as (repo, wayback):
-        for source, prefixes in settings.historic.sources.items():
-            for prefix in prefixes:
-                HistoricService(source, wayback, repo).enumerate(prefix)
+        for source, cfg in settings.historic.sources.items():
+            repo.purge_pending_without(source, cfg.must_contain)
+            for prefix in cfg.prefixes:
+                HistoricService(source, wayback, repo).enumerate(prefix, cfg.must_contain)
 
 
 @historic_app.command("process")
@@ -155,9 +156,10 @@ def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
     with _historic(settings) as (repo, wayback):
         services = {s: HistoricService(s, wayback, repo) for s in cfg.sources}
         while True:
-            for source, prefixes in cfg.sources.items():
-                for prefix in prefixes:
-                    services[source].enumerate(prefix)
+            for source, source_cfg in cfg.sources.items():
+                repo.purge_pending_without(source, source_cfg.must_contain)
+                for prefix in source_cfg.prefixes:
+                    services[source].enumerate(prefix, source_cfg.must_contain)
             while any(repo.pending(source, 1) for source in services):
                 for service in services.values():
                     service.process(cfg.batch_size)

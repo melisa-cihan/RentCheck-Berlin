@@ -60,6 +60,16 @@ class HistoricRepository:
             )
             return self._conn.total_changes - before
 
+    def purge_pending_without(self, source: str, must_contain: str) -> int:
+        """Drop queued captures whose URL lacks ``must_contain``; return how many."""
+        with self._conn:
+            cursor = self._conn.execute(
+                """DELETE FROM captures WHERE source = ? AND status = 'pending'
+                   AND instr(lower(original), lower(?)) = 0""",
+                (source, must_contain),
+            )
+        return cursor.rowcount
+
     def pending(self, source: str, limit: int) -> list[Capture]:
         """Unprocessed captures, oldest first."""
         rows = self._conn.execute(

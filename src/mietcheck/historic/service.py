@@ -22,11 +22,16 @@ class HistoricService:
         self._wayback = wayback
         self._repo = repo
 
-    def enumerate(self, url_prefix: str) -> int:
-        """Queue all distinct captures under ``url_prefix``; return number of new captures."""
+    def enumerate(self, url_prefix: str, must_contain: str) -> int:
+        """Queue distinct captures under ``url_prefix`` whose URL contains ``must_contain``.
+
+        Returns the number of newly queued captures.
+        """
         new = 0
         batch = []
         for capture in self._wayback.captures(url_prefix):
+            if must_contain.lower() not in capture.original.lower():
+                continue
             batch.append(capture)
             if len(batch) >= ENQUEUE_BATCH:
                 new += self._repo.enqueue(self._source, batch)
