@@ -1,0 +1,57 @@
+"""Use cases: enumerate archived captures and turn them into historic observations."""
+
+from __future__ import annotations
+
+import httpx
+import structlog
+
+from mietcheck.collector.errors import PortalBlockedError
+from mietcheck.historic.parsers import parse_capture
+from mietcheck.historic.repository import HistoricRepository
+from mietcheck.historic.wayback import WaybackClient
+
+log = structlog.get_logger(__name__)
+ENQUEUE_BATCH = 500
+
+
+class HistoricService:
+    """Wayback-based historic collection for one source (portal)."""
+
+    def __init__(self, source: str, wayback: WaybackClient, repo: HistoricRepository) -> None:
+        self._source = source
+        self._wayback = wayback
+        self._repo = repo
+
+    def enumerate(self, url_prefix: str) -> int:
+        """Queue all distinct captures under ``url_prefix``; return number of new captures."""
+        new = 0
+        batch = []
+        for capture in self._wayback.captures(url_prefix):
+            batch.append(capture)
+            if len(batch) >= ENQUEUE_BATCH:
+                new += self._repo.enqueue(self._source, batch)
+                batch = []
+        new += self._repo.enqueue(self._source, batch)
+        log.info("historic.enumerated", source=self._source, prefix=url_prefix, new=new)
+        return new
+
+    def process(self, limit: int) -> int:
+        """Download and parse up to ``limit`` pending captures; return listings extracted."""
+        extracted = 0
+        for capture in self._repo.pending(self._source, limit):
+            try:
+                html = self._wayback.fetch(capture)
+            except PortalBlockedError:
+                log.warning("historic.rate_limited", source=self._source)
+                break
+            except httpx.HTTPError as exc:
+                log.warning("historic.fetch_failed", url=capture.original, error=str(exc))
+                self._repo.save_result(self._source, capture, [], "failed")
+                continue
+            listings = parse_capture(self._source, html)
+            self._repo.save_result(
+                self._source, capture, listings, "parsed" if listings else "empty"
+            )
+            extracted += len(listings)
+        log.info("historic.processed", source=self._source, listings=extracted)
+        return extracted

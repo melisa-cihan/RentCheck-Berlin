@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Annotated
@@ -13,11 +14,16 @@ from mietcheck.collector.adapters import ADAPTERS
 from mietcheck.collector.http import PoliteClient
 from mietcheck.collector.scheduler import CollectorLoop, PortalWorker
 from mietcheck.collector.service import CollectionService
+from mietcheck.historic.repository import HistoricRepository
+from mietcheck.historic.service import HistoricService
+from mietcheck.historic.wayback import WaybackClient
 from mietcheck.logging_config import configure_logging
 from mietcheck.settings import Settings, get_settings
 from mietcheck.storage.sqlite_repo import ListingRepository
 
 app = typer.Typer(help="MietCheck Berlin pipeline.", no_args_is_help=True)
+historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", no_args_is_help=True)
+app.add_typer(historic_app, name="historic")
 
 JsonLogs = Annotated[bool, typer.Option(help="Emit JSON log lines (cluster).")]
 
@@ -102,6 +108,72 @@ def status() -> None:
     repo = ListingRepository(settings.collector.resolve("db_path"))
     try:
         typer.echo(json.dumps(repo.stats(), indent=2, ensure_ascii=False))
+    finally:
+        repo.close()
+
+
+@contextmanager
+def _historic(settings: Settings) -> Iterator[tuple[HistoricRepository, WaybackClient]]:
+    cfg = settings.historic
+    client = PoliteClient(settings.user_agent, 60, cfg.min_delay_s, cfg.max_delay_s)
+    repo = HistoricRepository(cfg.resolve_db())
+    try:
+        yield repo, WaybackClient(client)
+    finally:
+        repo.close()
+        client.close()
+
+
+@historic_app.command("enumerate")
+def historic_enumerate(json_logs: JsonLogs = False) -> None:
+    """Queue all archived captures for the configured URL prefixes."""
+    configure_logging(json_logs)
+    settings = get_settings()
+    with _historic(settings) as (repo, wayback):
+        for source, prefixes in settings.historic.sources.items():
+            for prefix in prefixes:
+                HistoricService(source, wayback, repo).enumerate(prefix)
+
+
+@historic_app.command("process")
+def historic_process(limit: int = 100, json_logs: JsonLogs = False) -> None:
+    """Download and parse up to ``limit`` pending captures per source."""
+    configure_logging(json_logs)
+    settings = get_settings()
+    with _historic(settings) as (repo, wayback):
+        for source in settings.historic.sources:
+            HistoricService(source, wayback, repo).process(limit)
+
+
+@historic_app.command("run")
+def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
+    """Enumerate, process all pending captures, back up; repeat forever (cluster)."""
+    configure_logging(json_logs)
+    settings = get_settings()
+    cfg = settings.historic
+    backup_dir = settings.collector.resolve("backup_dir")
+    with _historic(settings) as (repo, wayback):
+        services = {s: HistoricService(s, wayback, repo) for s in cfg.sources}
+        while True:
+            for source, prefixes in cfg.sources.items():
+                for prefix in prefixes:
+                    services[source].enumerate(prefix)
+            while any(repo.pending(source, 1) for source in services):
+                for service in services.values():
+                    service.process(cfg.batch_size)
+                time.sleep(cfg.pause_minutes * 60)
+            repo.backup_to(backup_dir / "historic-latest.db")
+            typer.echo(json.dumps(repo.stats()))
+            time.sleep(repeat_hours * 3600)
+
+
+@historic_app.command("status")
+def historic_status() -> None:
+    """Print capture and listing counts per year."""
+    settings = get_settings()
+    repo = HistoricRepository(settings.historic.resolve_db())
+    try:
+        typer.echo(json.dumps(repo.stats(), indent=2))
     finally:
         repo.close()
 

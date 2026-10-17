@@ -50,6 +50,26 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: backup, mountPath: /data/app/data/backup}
+        - name: historic
+          image: python:3.11-slim
+          workingDir: /data/app
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              until [ -x /data/venv/bin/mietcheck ] && [ /data/venv/.installed -nt pyproject.toml ]; do
+                echo "waiting for venv (installed by the collector container)"; sleep 15
+              done
+              exec /data/venv/bin/mietcheck historic run --json-logs
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          resources:
+            requests: {cpu: "100m", memory: 256Mi}
+            limits: {cpu: "500m", memory: 768Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: backup, mountPath: /data/app/data/backup}
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: mietcheck-data}

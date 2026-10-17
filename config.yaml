@@ -36,3 +36,14 @@ collector:
   details_per_cycle: 120
   alert_no_new_hours: 6
   portals: [immoscout, kleinanzeigen, inberlinwohnen, immowelt]
+
+historic:
+  db_path: data/historic/historic.db
+  batch_size: 100
+  pause_minutes: 1
+  min_delay_s: 3.0
+  max_delay_s: 6.0
+  sources:
+    immoscout:
+      - immobilienscout24.de/Suche/S-T/Wohnung-Miete/Berlin/Berlin
+      - immobilienscout24.de/Suche/S-T/P-

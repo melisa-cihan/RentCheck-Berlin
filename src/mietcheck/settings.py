@@ -75,6 +75,21 @@ class CollectorSettings(BaseModel):
         return path if path.is_absolute() else PROJECT_ROOT / path
 
 
+class HistoricSettings(BaseModel):
+    """Wayback Machine backfill of historic listings."""
+
+    db_path: Path
+    batch_size: int
+    pause_minutes: float
+    min_delay_s: float
+    max_delay_s: float
+    sources: dict[str, list[str]]
+
+    def resolve_db(self) -> Path:
+        """Absolute path of the historic database."""
+        return self.db_path if self.db_path.is_absolute() else PROJECT_ROOT / self.db_path
+
+
 class Secrets(BaseSettings):
     """Values that come from the environment / ``.env`` only."""
 
@@ -93,6 +108,7 @@ class Settings(BaseModel):
     mietspiegel: MietspiegelSettings
     legal_thresholds: LegalThresholds
     collector: CollectorSettings
+    historic: HistoricSettings
 
     @property
     def user_agent(self) -> str:

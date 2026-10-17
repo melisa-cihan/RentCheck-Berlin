@@ -33,5 +33,6 @@ egress 141.64.3.221). Results identical.
 | Source | Access | Status | Notes |
 |---|---|---|---|
 | RWI-GEO-RED Campus File (FDZ Ruhr) | Download after accepting terms | site 200 ok; not yet downloaded | ImmoScout24 listings. Panel: 15 largest cities incl. Berlin, long period. Cross-section v7: all Germany 2025. PLZ-level location. Teaching/master-thesis use allowed; no raw redistribution. |
-| Wayback Machine CDX – ImmoScout exposés | `web.archive.org/cdx/search/cdx` | CDX works (slow, 10–30 s/query) | Captures since 2023 all share one digest (~3.5 KB) → archived bot-challenge page, **no listing content**. Older years untested. |
-| Wayback Machine – Immowelt / Kleinanzeigen | CDX | to test | |
+| Wayback Machine – ImmoScout Berlin rental **search pages** | CDX + `id_` snapshots | **collecting** (`mietcheck historic run`) | Distinct 200 captures of `/Suche/S-T/Wohnung-Miete/Berlin/Berlin*`: 2011: 762, 2012: 2,947, 2013: 1,215, 2014: 3,330, 2015: 5,272, 2016: 2,668, 2017–2023: ~100. 20 listings per page: Kaltmiete, m², rooms, street address, tags (Balkon, EBK …). Three layouts (≤2013, 2014–15, 2016) each have a parser. Covers the introduction of the Berlin Mietpreisbremse (1 June 2015). |
+| Wayback Machine – ImmoScout exposés | CDX | not usable | Captures since 2023 share one digest (~3.5 KB) = archived bot-challenge page. |
+| Wayback Machine – Kleinanzeigen / Immowelt search | CDX | too sparse | < 120 captures per year → not collected. |
