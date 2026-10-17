@@ -4,6 +4,7 @@
 #   processed listings    -> data/processed/cluster/
 #   LLM answers           -> data/interim/llm/
 #   historic database     -> data/historic/
+#   silver labels + eval  -> data/labels/, data/processed/cluster/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -26,3 +27,7 @@ copy /backup/processed/listings.parquet data/processed/cluster/listings.parquet
 copy /backup/processed/nightly_summary.json data/processed/cluster/nightly_summary.json
 copy /backup/llm/answers.jsonl data/interim/llm/answers.jsonl
 copy /backup/historic-latest.db data/historic/historic-latest.db
+copy /backup/labels/answers.jsonl data/labels/silver/answers.jsonl
+copy /backup/labels/labels_qwen72b.csv data/labels/labels_qwen72b.csv
+copy /backup/processed/extraction_eval.csv data/processed/cluster/extraction_eval.csv
+copy /backup/processed/extraction_disagreements.csv data/processed/cluster/extraction_disagreements.csv
