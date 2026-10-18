@@ -28,7 +28,7 @@ from mietcheck.labels.review import REVIEWED_ANNOTATOR, apply_corrections, read_
 from mietcheck.labels.run import evaluate_extractors
 from mietcheck.labels.schema import write_labels
 from mietcheck.labels.silver import to_label_rows
-from mietcheck.processing.pipeline import iter_listings, process
+from mietcheck.processing.pipeline import iter_listings, process_with_estimates
 from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
 from mietcheck.storage.sqlite_repo import utcnow
 
@@ -105,7 +105,7 @@ def run_nightly(
     exported = export_requests(iter_listings(db_path), hilfe, paths.llm)
     index = WohnlageIndex(pd.read_parquet(ensure_addresses(client, paths.work, edition)))
     answers = read_answers(paths.llm)
-    frame = process(
+    frame, priors = process_with_estimates(
         db_path,
         index,
         load_table(table_path(paths.reference, edition)),
@@ -115,6 +115,7 @@ def run_nightly(
     )
     paths.processed.mkdir(parents=True, exist_ok=True)
     frame.to_parquet(paths.processed / "listings.parquet", index=False)
+    (paths.processed / "feature_priors.json").write_text(json.dumps(priors, indent=1))
     summary: dict[str, object] = {
         "finished_at": utcnow(),
         "database": db_path.name,

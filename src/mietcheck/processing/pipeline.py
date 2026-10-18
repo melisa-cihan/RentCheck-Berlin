@@ -129,3 +129,19 @@ def process(
         )
         records.append(record)
     return find_duplicates(pd.DataFrame.from_records(records))
+
+
+def process_with_estimates(
+    db_path: Path,
+    index: WohnlageIndex,
+    table: MietspiegelTable,
+    hilfe: Orientierungshilfe,
+    extractor: FeatureExtractor,
+    llm: PrecomputedLLMExtractor | None = None,
+) -> tuple[pd.DataFrame, dict[str, float]]:
+    """Full processing incl. duplicates and probabilistic estimates; returns (table, priors)."""
+    from mietcheck.analysis.probabilistic import add_probabilistic, estimate_priors
+
+    frame = process(db_path, index, table, hilfe, extractor, llm)
+    priors = estimate_priors(frame, hilfe)
+    return add_probabilistic(frame, table, hilfe, priors), priors

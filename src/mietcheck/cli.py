@@ -136,7 +136,7 @@ def process(
 
     from mietcheck.extraction.regex_extractor import RegexExtractor
     from mietcheck.geo.wohnlage_index import WohnlageIndex
-    from mietcheck.processing.pipeline import process as run_process
+    from mietcheck.processing.pipeline import process_with_estimates
     from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
 
     settings = get_settings()
@@ -151,7 +151,7 @@ def process(
 
     hilfe = load_orientierungshilfe(reference / f"spanneneinordnung_{edition}.yaml")
     llm = PrecomputedLLMExtractor(read_answers(Path(llm_answers)), hilfe) if llm_answers else None
-    frame = run_process(
+    frame, priors = process_with_estimates(
         db_path,
         index,
         load_table(table_path(reference, edition)),
@@ -159,11 +159,6 @@ def process(
         RegexExtractor(),
         llm,
     )
-    from mietcheck.analysis.probabilistic import add_probabilistic, estimate_priors
-
-    table = load_table(table_path(reference, edition))
-    priors = estimate_priors(frame, hilfe)
-    frame = add_probabilistic(frame, table, hilfe, priors)
     target = settings.paths.resolve("processed") / "listings.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
     frame.to_parquet(target, index=False)
