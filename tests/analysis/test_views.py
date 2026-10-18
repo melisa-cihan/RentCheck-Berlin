@@ -100,3 +100,9 @@ def test_every_column_listed_once() -> None:
     keys = [c.key for c in all_columns()]
     assert len(keys) == len(set(keys))
     assert len(keys) == len(PINNED) + sum(len(g) for g in COLUMN_GROUPS.values())
+
+
+def test_placeholders_become_unknown(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    path = tmp_path / "l.parquet"
+    _frame().assign(ortsteil=["no_information", "Mitte", "", None]).to_parquet(path)
+    assert load_listings(path)["ortsteil"].isna().tolist() == [True, False, True, True]

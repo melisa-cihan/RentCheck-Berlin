@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
@@ -23,10 +23,12 @@ from mietcheck.analysis.views import (
     CATEGORIES,
     CATEGORY_LABEL,
     COLUMN_GROUPS,
+    EXCLUSION_LABEL,
     PINNED,
     PORTAL_LABEL,
     PROB_CLASSES,
     STATUS_LABEL,
+    STATUS_SHORT,
     VALUE_LABELS,
     all_columns,
     class_shares,
@@ -96,7 +98,9 @@ def meta() -> dict[str, Any]:
     """Labels, column groups and filter options for the front end."""
     flats = store.flats()
     return {
-        "status": [{"key": k, "label": STATUS_LABEL[k]} for k in PROB_CLASSES],
+        "status": [
+            {"key": k, "label": STATUS_LABEL[k], "short": STATUS_SHORT[k]} for k in PROB_CLASSES
+        ],
         "categories": [{"key": k, "label": CATEGORY_LABEL[k]} for k in CATEGORIES],
         "portals": [
             {"key": k, "label": PORTAL_LABEL.get(k, k)} for k in sorted(flats["portal"].unique())
@@ -130,21 +134,29 @@ def get_summary() -> dict[str, Any]:
         ],
         "per_day": [{"date": str(d), "n": int(n)} for d, n in per_day.items()],
         "geo_precision": {str(k): float(v) for k, v in precision.items()},
-        "excluded": {str(k): int(v) for k, v in excluded.items()},
+        "excluded": {EXCLUSION_LABEL.get(str(k), str(k)): int(v) for k, v in excluded.items()},
     }
 
 
-def _filtered(
-    portal: list[str],
-    category: list[str],
-    status: list[str],
-    bezirk: list[str],
-    q: str | None,
-    area_min: float | None,
-    area_max: float | None,
-    rooms_min: float | None,
-    rooms_max: float | None,
+ListParam = Annotated[list[str], Query()]
+
+
+def filtered_flats(
+    portal: ListParam = [],  # noqa: B006  (FastAPI query lists)
+    category: ListParam = [],  # noqa: B006
+    status: ListParam = [],  # noqa: B006
+    bezirk: ListParam = [],  # noqa: B006
+    q: str | None = None,
+    area_min: float | None = None,
+    area_max: float | None = None,
+    rooms_min: float | None = None,
+    rooms_max: float | None = None,
+    sort: str = "p_over_cap",
+    order: Literal["asc", "desc"] = "desc",
 ) -> pd.DataFrame:
+    """Flats matching the explorer filters, sorted (shared by the JSON and CSV endpoints)."""
+    if sort not in SORTABLE:
+        raise HTTPException(422, f"cannot sort by {sort!r}")
     data = store.flats()
     for column, chosen in (
         ("portal", portal),
@@ -162,43 +174,46 @@ def _filtered(
             data = data[data[column] >= low]
         if high is not None:
             data = data[data[column] <= high]
-    return data
+    return data.sort_values(sort, ascending=order == "asc", na_position="last", kind="stable")
 
 
-ListParam = Annotated[list[str], Query()]
+Flats = Annotated[pd.DataFrame, Depends(filtered_flats)]
+ROW_KEYS = list(
+    dict.fromkeys(["portal", "listing_id", "lat", "lon", *(c.key for c in all_columns())])
+)
 
 
 @app.get("/api/listings")
 def get_listings(
-    portal: ListParam = [],  # noqa: B006  (FastAPI query lists)
-    category: ListParam = [],  # noqa: B006
-    status: ListParam = [],  # noqa: B006
-    bezirk: ListParam = [],  # noqa: B006
-    q: str | None = None,
-    area_min: float | None = None,
-    area_max: float | None = None,
-    rooms_min: float | None = None,
-    rooms_max: float | None = None,
-    sort: str = "p_over_cap",
-    order: Literal["asc", "desc"] = "desc",
+    data: Flats,
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 50,
 ) -> dict[str, Any]:
     """One page of filtered, sorted flats with every explorer column."""
-    if sort not in SORTABLE:
-        raise HTTPException(422, f"cannot sort by {sort!r}")
-    data = _filtered(portal, category, status, bezirk, q, area_min, area_max, rooms_min, rooms_max)
-    data = data.sort_values(sort, ascending=order == "asc", na_position="last", kind="stable")
     chunk = data.iloc[(page - 1) * size : page * size]
-    keys = ["portal", "listing_id", "lat", "lon", *(c.key for c in all_columns())]
-    keys = list(dict.fromkeys(keys))
     return {
         "total": len(data),
         "page": page,
         "size": size,
         "status_counts": {c: int((data["prob_class"] == c).sum()) for c in PROB_CLASSES},
-        "rows": _records(chunk, keys),
+        "rows": _records(chunk, ROW_KEYS),
     }
+
+
+@app.get("/api/listings.csv", response_class=PlainTextResponse)
+def get_listings_csv(data: Flats) -> PlainTextResponse:
+    """All filtered flats as CSV with German column names and labelled values."""
+    columns = all_columns()
+    table = data[[c.key for c in columns]].copy()
+    for key, labels in VALUE_LABELS.items():
+        if key in table:
+            table[key] = table[key].map(lambda v, m=labels: m.get(v, v))
+    table.columns = [f"{c.label} ({c.unit})" if c.unit else c.label for c in columns]
+    return PlainTextResponse(
+        table.to_csv(index=False),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="mietcheck_wohnungen.csv"'},
+    )
 
 
 @app.get("/api/listings/{portal}/{listing_id}")

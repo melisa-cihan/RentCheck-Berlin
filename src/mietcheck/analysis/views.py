@@ -12,6 +12,8 @@ from typing import Any
 import pandas as pd
 
 CAP_FACTOR = 1.10
+PLACEHOLDERS = {"no_information", ""}
+PLACEHOLDER_COLUMNS = ["street", "ortsteil"]
 PROB_CLASSES = ["likely_over", "uncertain", "likely_compliant"]
 CATEGORIES = ["regular", "furnished", "temporary", "furnished_temporary"]
 STATUS_LABEL = {
@@ -19,6 +21,7 @@ STATUS_LABEL = {
     "uncertain": "unklar",
     "likely_compliant": "wahrscheinlich zulässig",
 }
+STATUS_SHORT = {"likely_over": "über Grenze", "uncertain": "unklar", "likely_compliant": "zulässig"}
 CATEGORY_LABEL = {
     "regular": "regulär",
     "furnished": "nur möbliert",
@@ -65,20 +68,25 @@ COLUMN_GROUPS: dict[str, list[Column]] = {
         Column("eur_m2", "Kaltmiete/m²", "number", 2, "€"),
         Column("ratio_p50", "Miete / Vergleichsmiete", "number", 2, "×"),
         Column("excess_p50", "Überschreitung (Median)", "money", unit="€"),
+    ],
+    "Kosten": [
         Column("rent_total", "Warmmiete", "money", unit="€"),
         Column("service_charge", "Nebenkosten", "money", unit="€"),
         Column("heating_costs", "Heizkosten", "money", unit="€"),
     ],
-    "Mietspiegel": [
-        Column("ovm_p10", "Vergleichsmiete P10", "number", 2, "€/m²"),
-        Column("ovm_p50", "Vergleichsmiete Median", "number", 2, "€/m²"),
-        Column("ovm_p90", "Vergleichsmiete P90", "number", 2, "€/m²"),
+    "Vergleichsmiete": [
+        Column("ovm_p10", "P10", "number", 2, "€/m²"),
+        Column("ovm_p50", "Median", "number", 2, "€/m²"),
+        Column("ovm_p90", "P90", "number", 2, "€/m²"),
         Column("ovm_low", "strikt min.", "number", 2, "€/m²"),
         Column("ovm_high", "strikt max.", "number", 2, "€/m²"),
+    ],
+    "Bewertung": [
         Column("rent_class", "strikte Einordnung"),
         Column("severity", "Schwere"),
         Column("n_cells", "Mietspiegelfelder", "number"),
         Column("n_features_known", "bekannte Merkmale", "number"),
+        Column("extractor", "Merkmalsextraktion"),
     ],
     "Lage": [
         Column("street", "Straße"),
@@ -98,6 +106,8 @@ COLUMN_GROUPS: dict[str, list[Column]] = {
         Column("heating_type", "Heizung"),
         Column("energy_kwh", "Energiekennwert", "number", 0, "kWh/m²a"),
         Column("energy_class", "Energieklasse"),
+    ],
+    "Ausstattung": [
         Column("balcony", "Balkon", "bool"),
         Column("fitted_kitchen", "Einbauküche", "bool"),
         Column("lift", "Aufzug", "bool"),
@@ -112,12 +122,20 @@ COLUMN_GROUPS: dict[str, list[Column]] = {
         Column("landlord_type", "Vermieter"),
         Column("first_seen", "zuerst gesehen", "date"),
         Column("last_seen", "zuletzt gesehen", "date"),
+    ],
+    "Dubletten & Ausnahmen": [
         Column("dup_size", "Inserate dieser Wohnung", "number"),
         Column("dup_portals", "Portale"),
         Column("comprehensive_modernisation", "umfassend modernisiert", "bool"),
         Column("exempt_new_build", "Neubau-Ausnahme", "bool"),
-        Column("extractor", "Merkmalsextraktion"),
     ],
+}
+EXCLUSION_LABEL = {
+    "flat swap": "Wohnungstausch",
+    "WBS required (rent likely regulated)": "WBS erforderlich (Miete meist gebunden)",
+    "room in shared flat": "WG-Zimmer",
+    "no net cold rent": "keine Nettokaltmiete",
+    "no living area": "keine Wohnfläche",
 }
 VALUE_LABELS: dict[str, dict[str, str]] = {
     "prob_class": STATUS_LABEL,
@@ -125,6 +143,44 @@ VALUE_LABELS: dict[str, dict[str, str]] = {
     "portal": PORTAL_LABEL,
     "landlord_type": LANDLORD_LABEL,
     "rent_class": RENT_CLASS_LABEL,
+    "severity": {
+        "mietpreisbremse": "über Mietpreisbremse (> 110 %)",
+        "mietpreisueberhoehung": "Mietpreisüberhöhung (> 120 %, § 5 WiStG)",
+        "mietwucher": "Wucher-Schwelle (> 150 %)",
+    },
+    "geo_precision": {
+        "address": "Adresse",
+        "coordinates": "Koordinaten",
+        "street": "Straße",
+        "plz": "PLZ",
+        "ortsteil": "Ortsteil",
+        "none": "keine",
+    },
+    "condition": {
+        "mint_condition": "neuwertig",
+        "first_time_use": "Erstbezug",
+        "first_time_use_after_refurbishment": "Erstbezug nach Sanierung",
+        "well_kept": "gepflegt",
+        "refurbished": "renoviert",
+        "modernized": "modernisiert",
+        "fully_renovated": "vollständig renoviert",
+        "need_of_renovation": "renovierungsbedürftig",
+        "negotiable": "nach Vereinbarung",
+    },
+    "heating_type": {
+        "central_heating": "Zentralheizung",
+        "floor_heating": "Etagenheizung",
+        "district_heating": "Fernwärme",
+        "heat_pump": "Wärmepumpe",
+        "gas_heating": "Gasheizung",
+        "self_contained_central_heating": "Etagen-Zentralheizung",
+        "combined_heat_and_power_plant": "Blockheizkraftwerk",
+        "oil_heating": "Ölheizung",
+        "electric_heating": "Elektroheizung",
+        "night_storage_heater": "Nachtspeicher",
+        "wood_pellet_heating": "Pelletheizung",
+    },
+    "extractor": {"llm+regex": "LLM + Regeln", "regex": "nur Regeln"},
 }
 
 
@@ -142,6 +198,8 @@ def all_columns() -> list[Column]:
 def load_listings(path: Path) -> pd.DataFrame:
     """Processed listings with the derived per-m² and ratio columns."""
     frame = pd.read_parquet(path)
+    for column in frame.columns.intersection(PLACEHOLDER_COLUMNS):  # ImmoScout's placeholder for an unknown quarter/street
+        frame[column] = frame[column].where(~frame[column].isin(PLACEHOLDERS))
     frame["eur_m2"] = frame["rent_cold"] / frame["area_m2"]
     frame["ratio_p50"] = frame["eur_m2"] / frame["ovm_p50"]
     frame["excess_p50"] = (

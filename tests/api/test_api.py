@@ -69,3 +69,12 @@ def test_check(client) -> None:  # type: ignore[no-untyped-def]
     result = client.post("/api/check", json=body).json()
     assert result["verdict"] == "definitely_over" and result["geo"]["precision"] == "address"
     assert client.post("/api/check", json={**body, "area_m2": 1}).status_code == 422
+
+
+def test_csv_export_uses_filters_and_labels(client) -> None:  # type: ignore[no-untyped-def]
+    response = client.get("/api/listings.csv", params={"category": "regular", "size": 1})
+    lines = response.text.strip().splitlines()
+    assert response.headers["content-type"].startswith("text/csv")
+    total = client.get("/api/listings", params={"category": "regular"}).json()["total"]
+    assert lines[0].startswith("Inserat,Bezirk,Einordnung") and len(lines) >= total + 1
+    assert "wahrscheinlich" in response.text and "likely_over" not in response.text

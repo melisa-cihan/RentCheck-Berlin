@@ -133,8 +133,9 @@ def show_detail(row: pd.Series) -> None:
         )
         m3.metric("Mietpreisbremse (Median)", fmt_eur(1.1 * row["ovm_p50"] * row["area_m2"]))
         m4.metric("Überschreitung (Median)", fmt_eur(row["excess_p50"]) + " / Monat")
-        groups = st.columns(len(COLUMN_GROUPS))
-        for col, (name, columns) in zip(groups, COLUMN_GROUPS.items(), strict=True):
+        groups = st.columns(3)
+        for i, (name, columns) in enumerate(COLUMN_GROUPS.items()):
+            col = groups[i % 3]
             col.markdown(f"**{name}**")
             col.markdown("\n".join(f"- {c.label}: {value_text(c, row[c.key])}" for c in columns))
         features = features_of(row)
