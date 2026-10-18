@@ -18,13 +18,13 @@
   definitions), and the combination used by the pipeline (LLM merged over regex).
 - **Positive class:** feature explicitly present (label *ja*).
 
-## Results (2026-10-17)
+## Results (2026-10-18, extraction with sharpened definitions)
 
 | Extractor | Precision | Recall | micro-F1 | macro-F1 |
 |---|---|---|---|---|
 | Regex | 0.97 | 0.38 | 0.55 | 0.40 |
-| LLM 14B | 0.80 | 0.82 | 0.81 | 0.72 |
-| **LLM + regex (pipeline)** | **0.80** | **0.84** | **0.82** | **0.75** |
+| LLM 14B | 0.80 | 0.84 | 0.82 | 0.72 |
+| **LLM + regex (pipeline)** | **0.80** | **0.86** | **0.83** | **0.76** |
 
 Development: the first version (one 86-field prompt, 14 fields, unreviewed labels) reached
 lower and partly misleading scores; splitting the prompt, sharp definitions and the label
@@ -33,51 +33,51 @@ review raised e.g. *ruhige Lage* from 0.18 (regex) to 0.92, *hochwertiger Boden*
 
 | Field | support | F1 regex | P / R pipeline | F1 pipeline |
 |---|---|---|---|---|
-| kue_einbaukueche | 170 | 0.88 | 0.98 / 0.78 | **0.87** |
+| kue_einbaukueche | 170 | 0.88 | 0.94 / 0.89 | **0.92** |
 | umf_ruhig | 129 | 0.18 | 0.95 / 0.88 | **0.92** |
-| whg_hochwertiger_boden | 115 | 0.70 | 0.91 / 0.95 | **0.93** |
+| whg_hochwertiger_boden | 115 | 0.70 | 0.85 / 0.96 | **0.90** |
 | geb_aufzug_unter_5og | 111 | 0.00 | 0.89 / 0.99 | **0.94** |
-| whg_fussbodenheizung | 105 | 0.99 | 0.95 / 1.00 | **0.98** |
-| whg_abstellraum | 98 | 0.70 | 0.76 / 0.86 | **0.80** |
-| kue_geraete | 95 | 0.67 | 0.79 / 0.75 | **0.77** |
-| bad_hochwertig | 88 | 0.00 | 0.67 / 0.94 | **0.79** |
+| whg_fussbodenheizung | 105 | 0.99 | 0.97 / 1.00 | **0.99** |
+| whg_abstellraum | 98 | 0.70 | 0.76 / 0.87 | **0.81** |
+| kue_geraete | 95 | 0.67 | 0.78 / 0.92 | **0.84** |
+| bad_hochwertig | 88 | 0.00 | 0.64 / 0.94 | **0.76** |
 | umf_gestaltet | 85 | 0.00 | 0.86 / 0.58 | **0.69** |
 | swap | 81 | 1.00 | 1.00 / 1.00 | **1.00** |
 | umf_parkplatz | 81 | 0.00 | 0.99 / 0.91 | **0.95** |
 | geb_fahrradraum | 74 | 0.79 | 1.00 / 0.96 | **0.98** |
-| whg_grosser_balkon | 72 | 0.00 | 0.68 / 0.62 | **0.65** |
-| furnished | 67 | 0.90 | 0.90 / 0.94 | **0.92** |
+| whg_grosser_balkon | 72 | 0.00 | 0.73 / 0.67 | **0.70** |
+| furnished | 67 | 0.90 | 0.90 / 0.93 | **0.91** |
 | geb_zusatzraeume | 67 | 0.00 | 0.70 / 0.91 | **0.79** |
-| bad_fussbodenheizung | 63 | 0.00 | 0.67 / 0.97 | **0.79** |
-| geb_gute_instandhaltung | 63 | 0.00 | 0.59 / 0.25 | **0.36** |
-| first_occupancy | 50 | 0.91 | 0.73 / 0.96 | **0.83** |
+| bad_fussbodenheizung | 63 | 0.00 | 0.63 / 0.98 | **0.77** |
+| geb_gute_instandhaltung | 63 | 0.00 | 0.57 / 0.25 | **0.35** |
+| first_occupancy | 50 | 0.91 | 0.74 / 0.98 | **0.84** |
 | whg_verschattung | 48 | 0.83 | 1.00 / 0.85 | **0.92** |
 | whg_barrierearm | 43 | 0.00 | 0.98 / 0.93 | **0.95** |
-| bad_separate_dusche | 42 | 0.50 | 0.65 / 0.71 | **0.68** |
-| whg_waermeschutzfenster | 42 | 0.00 | 0.38 / 0.98 | **0.55** |
-| bad_bodengleiche_dusche | 41 | 0.54 | 0.94 / 0.80 | **0.87** |
-| bad_zweites_wc | 40 | 0.69 | 0.90 / 0.90 | **0.90** |
-| temporary | 38 | 0.68 | 0.96 / 0.71 | **0.82** |
+| bad_separate_dusche | 42 | 0.50 | 0.70 / 0.62 | **0.66** |
+| whg_waermeschutzfenster | 42 | 0.00 | 0.54 / 0.93 | **0.68** |
+| bad_bodengleiche_dusche | 41 | 0.54 | 0.94 / 0.78 | **0.85** |
+| bad_zweites_wc | 40 | 0.69 | 0.88 / 0.90 | **0.89** |
+| temporary | 38 | 0.68 | 0.78 / 0.74 | **0.76** |
 | geb_schwellenarm | 35 | 0.00 | 0.91 / 0.29 | **0.43** |
 | geb_videosprechanlage | 29 | 0.96 | 1.00 / 1.00 | **1.00** |
-| kue_ceran_induktion | 26 | 0.00 | 1.00 / 0.88 | **0.94** |
-| comprehensive_modernisation | 23 | 0.00 | 0.69 / 0.78 | **0.73** |
-| bad_wand_boden_hochwertig | 20 | 0.00 | 0.50 / 0.05 | **0.09** |
+| kue_ceran_induktion | 26 | 0.00 | 1.00 / 0.96 | **0.98** |
+| comprehensive_modernisation | 23 | 0.00 | 0.85 / 0.74 | **0.79** |
+| bad_wand_boden_hochwertig | 20 | 0.00 | 0.41 / 0.45 | **0.43** |
 | bad_handtuchwaermer | 18 | 0.91 | 0.94 / 0.94 | **0.94** |
 | geb_waermedaemmung_zusaetzlich | 18 | 0.00 | 0.62 / 0.56 | **0.59** |
 | bad_wandhaengendes_wc | 17 | 0.00 | 1.00 / 0.88 | **0.94** |
-| wbs_required | 16 | 0.82 | 0.76 / 1.00 | **0.86** |
-| whg_grosser_wohnraum | 16 | 0.00 | 0.37 / 0.69 | **0.48** |
-| kue_dunstabzug | 14 | 0.92 | 0.68 / 0.93 | **0.79** |
+| wbs_required | 16 | 0.82 | 0.73 / 1.00 | **0.84** |
+| whg_grosser_wohnraum | 16 | 0.00 | 0.34 / 0.81 | **0.48** |
+| kue_dunstabzug | 14 | 0.92 | 0.76 / 0.93 | **0.84** |
 | umf_garten | 13 | 0.12 | 0.61 / 0.85 | **0.71** |
 | whg_stuck | 13 | 0.92 | 0.93 / 1.00 | **0.96** |
-| geb_repraesentativer_eingang | 11 | 0.00 | 0.45 / 0.91 | **0.61** |
-| kue_hochwertiger_boden | 8 | 0.00 | 0.08 / 0.25 | **0.12** |
+| geb_repraesentativer_eingang | 11 | 0.00 | 0.43 / 0.91 | **0.59** |
+| kue_hochwertiger_boden | 8 | 0.00 | 0.06 / 0.25 | **0.10** |
 | senior_housing | 7 | 0.83 | 1.00 / 1.00 | **1.00** |
-| whg_einbruchsicherung_tuer | 5 | 0.33 | 0.60 / 0.60 | **0.60** |
-| wg_room | 3 | 0.40 | 0.75 / 1.00 | **0.86** |
+| whg_einbruchsicherung_tuer | 5 | 0.33 | 0.14 / 0.60 | **0.22** |
+| wg_room | 3 | 0.40 | 1.00 / 1.00 | **1.00** |
 | whg_kein_balkon | 3 | 1.00 | 1.00 / 1.00 | **1.00** |
-| bad_gross | 1 | 0.00 | 0.05 / 1.00 | **0.10** |
+| bad_gross | 1 | 0.00 | 0.06 / 1.00 | **0.12** |
 
 ## Known weaknesses and handling
 - *whg_kein_balkon*: the 14B answered true when no balcony is mentioned → LLM ignored for this
@@ -90,6 +90,7 @@ review raised e.g. *ruhige Lage* from 0.18 (regex) to 0.92, *hochwertiger Boden*
   because answers are fingerprinted with the full prompt.
 
 ## Remaining steps
-- Re-evaluate after the nightly re-extraction with the sharpened definitions.
+- Weak after re-extraction: *geb_gute_instandhaltung*, *geb_schwellenarm* (low recall);
+  *bad_gross*, *kue_hochwertiger_boden* have too little support (1, 8) to judge.
 - Human spot-check of 20 listings (project owner) to estimate the error of the reviewed silver
   standard itself.
