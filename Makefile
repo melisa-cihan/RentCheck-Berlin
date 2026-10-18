@@ -1,4 +1,4 @@
-.PHONY: install lint test probe deploy sync status process validate
+.PHONY: install lint test probe deploy sync status process validate app labels
 PY := .venv/bin
 
 install:
@@ -27,3 +27,9 @@ process:           ## rebuild data/processed/listings.parquet locally from the n
 
 validate:          ## compare the engine with the official online query
 	$(PY)/mietcheck validate-engine --n 24
+
+app:               ## interactive web app (http://localhost:8501)
+	$(PY)/streamlit run app/Home.py
+
+labels:            ## labelling / spot-check tool
+	$(PY)/streamlit run app/labeling.py

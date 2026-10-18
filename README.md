@@ -20,6 +20,18 @@ cp .env.example .env
 make probe
 ```
 
+## App
+
+```bash
+pip install -e ".[app]"
+make sync      # newest data from the cluster (VPN)
+make process   # rebuild data/processed/listings.parquet
+make app       # http://localhost:8501
+```
+
+Pages: overview, map (LOR Bezirksregionen), *Mietcheck* (legal maximum for your own flat),
+explorer, insights, methodology.
+
 ## Collection
 
 ```bash

@@ -1,5 +1,5 @@
 # Central configuration. Secrets go to .env, never here.
-data_source: dummy  # dummy | real
+data_source: real  # dummy | real
 
 http:
   user_agent: "MietCheck-Berlin/0.1 (university research project, BHT Berlin)"
