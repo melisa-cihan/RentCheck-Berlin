@@ -159,9 +159,15 @@ def process(
         RegexExtractor(),
         llm,
     )
+    from mietcheck.analysis.probabilistic import add_probabilistic, estimate_priors
+
+    table = load_table(table_path(reference, edition))
+    priors = estimate_priors(frame, hilfe)
+    frame = add_probabilistic(frame, table, hilfe, priors)
     target = settings.paths.resolve("processed") / "listings.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
     frame.to_parquet(target, index=False)
+    (target.parent / "feature_priors.json").write_text(json.dumps(priors, indent=1))
     typer.echo(f"{len(frame)} listings from {db_path.name} -> {target}")
 
 

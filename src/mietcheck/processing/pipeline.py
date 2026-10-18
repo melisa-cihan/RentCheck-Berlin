@@ -69,6 +69,7 @@ def _row(listing: NormalizedListing, geo: Any, assessment: Assessment) -> dict[s
             "exclusion_reason": assessment.exclusion_reason,
         }
     )
+    record["query_json"] = assessment.query.model_dump_json() if assessment.query else None
     legal, cls = assessment.legal, assessment.classification
     if legal is not None:
         record.update(

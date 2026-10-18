@@ -108,6 +108,16 @@ def _energy_flags(
     return flags
 
 
+def energy_checkboxes(hilfe: Orientierungshilfe, energy: EnergyInput) -> dict[str, bool]:
+    """Energy checkboxes implied by a kWh value (empty when no value is known)."""
+    flags: dict[str, bool] = {}
+    for group in hilfe.groups.values():
+        flags.update(
+            {k: v for k, v in _energy_flags(group, hilfe.energy, energy).items() if v is not None}
+        )
+    return flags
+
+
 def _count(
     features: list[Feature],
     values: dict[str, bool | None],
