@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens (RGB triplets for Tailwind alpha). Dark mode is its own set of steps. */
+:root {
+  --bg: 247 247 245;
+  --surface: 255 255 255;
+  --subtle: 240 240 237;
+  --border: 226 225 220;
+  --ink: 28 28 26;
+  --muted: 102 101 96;
+  --accent: 42 120 214;
+  --over: 208 59 59;
+  --unclear: 250 178 25;
+  --ok: 12 163 12;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 18 18 17;
+  --surface: 28 28 26;
+  --subtle: 38 38 36;
+  --border: 56 56 53;
+  --ink: 236 235 230;
+  --muted: 160 159 152;
+  --accent: 109 167 236;
+  --over: 232 96 92;
+  --unclear: 250 190 60;
+  --ok: 64 190 90;
+  color-scheme: dark;
+}
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.maplibregl-popup-content {
+  background: rgb(var(--surface)) !important;
+  color: rgb(var(--ink));
+  border-radius: 10px !important;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18) !important;
+  padding: 10px 12px !important;
+}
+.maplibregl-popup-tip {
+  display: none;
+}
+
+/* Markdown (methodology) without the typography plugin. */
+.prose-mc h1 { @apply mb-4 text-2xl font-semibold; }
+.prose-mc h2 { @apply mb-2 mt-8 text-lg font-semibold; }
+.prose-mc p, .prose-mc ul, .prose-mc ol { @apply mb-3 text-sm leading-relaxed; }
+.prose-mc ul { @apply list-disc pl-5; }
+.prose-mc ol { @apply list-decimal pl-5; }
+.prose-mc li { @apply mb-1; }
+.prose-mc code { @apply rounded bg-subtle px-1 py-0.5 text-xs; }
+.prose-mc table { @apply mb-4 w-full text-sm; }
+.prose-mc th, .prose-mc td { @apply border-b border-border px-2 py-1.5 text-left; }
+.prose-mc a { @apply text-accent underline; }
