@@ -22,15 +22,26 @@ make probe
 
 ## App
 
+Two front ends on the same numbers (`src/mietcheck/analysis/views.py`, `analysis/rent_check.py`):
+
+**Web app (Next.js + FastAPI)**, the main interface:
+
 ```bash
-pip install -e ".[app]"
+pip install -e ".[app,api]"
+cd web && npm install && cd ..
 make sync      # newest data from the cluster (VPN)
 make process   # rebuild data/processed/listings.parquet
-make app       # http://localhost:8501
+make api       # FastAPI on http://localhost:8000 (docs: /docs)
+make web       # Next.js on http://localhost:3000
 ```
 
-Pages: overview, map (LOR Bezirksregionen), *Mietcheck* (legal maximum for your own flat),
-explorer, insights, methodology.
+**Streamlit** (backup, no Node needed): `make app` → http://localhost:8501
+
+Pages: overview, map (Bezirke / LOR Bezirksregionen), *Mietcheck* (legal maximum for your own
+flat), explorer, insights, methodology. The explorer keeps every column reachable without
+horizontal scrolling: pinned key columns plus one topic group at a time, a card view, and a
+detail panel with all values, the features read from the text and the other listings of the
+same flat. Filters live in the URL; the filtered table downloads as CSV.
 
 ## Collection
 

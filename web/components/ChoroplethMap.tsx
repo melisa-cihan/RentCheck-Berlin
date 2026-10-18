@@ -1,0 +1,111 @@
+"use client";
+// MapLibre choropleth: areas coloured on one blue ramp, grey where too few flats; hover tooltip.
+import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
+import maplibregl from "maplibre-gl/dist/maplibre-gl-csp";
+import { useTheme } from "next-themes";
+import { useEffect, useRef } from "react";
+import { num, pct } from "@/lib/format";
+import { type Measure, NO_DATA, rampColor } from "@/lib/palette";
+import type { AreaProps, MapData } from "@/lib/types";
+
+
+// No external basemap: the boundaries are the map (works offline, no API key, no tracking).
+maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
+
+const BACKGROUND = { light: "#eef0f2", dark: "#202124" };
+const OUTLINE = { light: "#ffffff", dark: "#6b6a64" };
+
+function colour(data: MapData, measure: Measure, [lo, hi]: [number, number]): MapData["geojson"] {
+  return {
+    ...data.geojson,
+    features: data.geojson.features.map((f) => {
+      const value = f.properties[measure];
+      return { ...f, properties: { ...f.properties, fill: value === null ? NO_DATA : rampColor(value, lo, hi) } };
+    }),
+  };
+}
+
+function tooltip(p: AreaProps, minFlats: number): string {
+  if (p.share === null) return `<strong>${p.name}</strong><br/>zu wenige Daten (${p.n} von mind. ${minFlats} Wohnungen)`;
+  return `<strong>${p.name}</strong><br/>${pct(p.share)} wahrscheinlich über Grenze<br/>Median ${num(p.ratio, 2)}× Vergleichsmiete · ${num(p.n)} Wohnungen`;
+}
+
+export default function ChoroplethMap({ data, measure, range, selected, onSelect }: {
+  data: MapData;
+  measure: Measure;
+  range: [number, number];
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === "dark" ? "dark" : "light";
+  const latest = useRef({ data, measure, range, onSelect });
+  latest.current = { data, measure, range, onSelect };
+
+  useEffect(() => {
+    if (!container.current) return;
+    const m = new maplibregl.Map({
+      container: container.current,
+      style: {
+        version: 8,
+        sources: {},
+        layers: [{ id: "background", type: "background", paint: { "background-color": BACKGROUND[theme] } }],
+      },
+      attributionControl: { customAttribution: "Grenzen: Geoportal Berlin (dl-de/zero-2-0)" },
+      center: [13.4, 52.51],
+      zoom: 9.3,
+      minZoom: 8,
+      maxZoom: 15,
+    });
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
+    m.on("load", () => {
+      const { data: d, measure: ms, range: r } = latest.current;
+      m.addSource("areas", { type: "geojson", data: colour(d, ms, r), promoteId: "id" });
+      m.addLayer({ id: "fill", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.78 } });
+      m.addLayer({ id: "line", type: "line", source: "areas", paint: { "line-color": OUTLINE[theme], "line-width": 1 } });
+      m.addLayer({
+        id: "selected",
+        type: "line",
+        source: "areas",
+        paint: { "line-color": theme === "dark" ? "#ffffff" : "#1c1c1a", "line-width": 2.5 },
+        filter: ["==", ["get", "id"], ""],
+      });
+    });
+    m.on("mousemove", "fill", (e: MapLayerMouseEvent) => {
+      const p = e.features?.[0]?.properties as AreaProps | undefined;
+      if (!p) return;
+      m.getCanvas().style.cursor = "pointer";
+      popup.setLngLat(e.lngLat).setHTML(tooltip(p, latest.current.data.min_flats)).addTo(m);
+    });
+    m.on("mouseleave", "fill", () => {
+      m.getCanvas().style.cursor = "";
+      popup.remove();
+    });
+    m.on("click", (e) => {
+      const hit = m.queryRenderedFeatures(e.point, { layers: ["fill"] })[0];
+      latest.current.onSelect(hit ? String(hit.properties.id) : null);
+    });
+    map.current = m;
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __map: unknown }).__map = m;
+    return () => {
+      popup.remove();
+      m.remove();
+      map.current = null;
+    };
+  }, [theme]);
+
+  useEffect(() => {
+    const source = map.current?.getSource("areas") as GeoJSONSource | undefined;
+    source?.setData(colour(data, measure, range));
+  }, [data, measure, range]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (m?.getLayer("selected")) m.setFilter("selected", ["==", ["get", "id"], selected ?? ""]);
+  }, [selected]);
+
+  return <div ref={container} className="h-[min(70vh,620px)] w-full overflow-hidden rounded-xl border border-border" />;
+}
