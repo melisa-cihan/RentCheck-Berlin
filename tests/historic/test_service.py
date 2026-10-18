@@ -18,7 +18,7 @@ class FakeWayback:
 
 
 def _capture(url: str, digest: str) -> Capture:
-    return Capture(timestamp="20150101000000", original=url, digest=digest, length=1)
+    return Capture(timestamp="20150101000000", original=url, digest=digest, length=30000)
 
 
 def test_enumerate_keeps_only_matching_urls(tmp_path: Path) -> None:
@@ -64,4 +64,33 @@ def test_archive_error_page_keeps_capture_pending(tmp_path: Path) -> None:
 
     assert service.process(10) == 0
     assert len(repo.pending("immoscout", 10)) == 1
+    repo.close()
+
+
+class EmptyWayback(FakeWayback):
+    def fetch(self, capture: Capture) -> str:
+        return ""
+
+
+def test_empty_capture_is_marked_and_does_not_block(tmp_path: Path) -> None:
+    repo = HistoricRepository(tmp_path / "h.db")
+    big = Capture(
+        timestamp="20110101000000",
+        original="http://x/Wohnung-Miete/Berlin/Berlin",
+        digest="a",
+        length=30000,
+    )
+    stub = Capture(
+        timestamp="20100101000000",
+        original="http://x/Wohnung-Miete/Berlin/Berlin",
+        digest="b",
+        length=361,
+    )
+    repo.enqueue("immoscout", [big, stub])
+    service = HistoricService("immoscout", EmptyWayback([]), repo)  # type: ignore[arg-type]
+
+    service.process(10)
+
+    assert repo.pending("immoscout", 10) == []
+    assert sum(s["n"] for s in repo.stats()["captures"] if s["status"] == "empty") == 2
     repo.close()

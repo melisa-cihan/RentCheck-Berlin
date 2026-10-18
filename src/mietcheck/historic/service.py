@@ -12,9 +12,11 @@ from mietcheck.historic.wayback import WaybackClient
 
 log = structlog.get_logger(__name__)
 ENQUEUE_BATCH = 500
-# An archived portal page always mentions the portal's domain; the archive's own error pages
-# ("Temporarily Offline", rate-limit notices) do not.
+# An archived portal page always mentions the portal's domain.
 PORTAL_MARKERS = {"immoscout": "immobilienscout24"}
+# The archive's own error pages are transient: retry later instead of marking the capture.
+ARCHIVE_ERROR_MARKERS = ("temporarily offline", "internet archive: ", "too many requests")
+MIN_CAPTURE_BYTES = 2000  # redirect stubs and empty records cannot hold a result list
 
 
 class HistoricService:
@@ -47,6 +49,9 @@ class HistoricService:
         """Download and parse up to ``limit`` pending captures; return listings extracted."""
         extracted = 0
         for capture in self._repo.pending(self._source, limit):
+            if capture.length is not None and capture.length < MIN_CAPTURE_BYTES:
+                self._repo.save_result(self._source, capture, [], "empty")
+                continue
             try:
                 html = self._wayback.fetch(capture)
             except PortalBlockedError:
@@ -56,9 +61,14 @@ class HistoricService:
                 log.warning("historic.fetch_failed", url=capture.original, error=str(exc))
                 self._repo.save_result(self._source, capture, [], "failed")
                 continue
-            if not self._looks_like_portal_page(html):
+            if _is_archive_error(html):
                 log.warning("historic.archive_error_page", url=capture.original)
                 break
+            if not self._looks_like_portal_page(html):
+                # Empty body or unrelated content: permanent, never retry (one such capture
+                # blocked the whole queue for 17 h on 2026-10-17/18).
+                self._repo.save_result(self._source, capture, [], "empty")
+                continue
             listings = parse_capture(self._source, html)
             self._repo.save_result(
                 self._source, capture, listings, "parsed" if listings else "empty"
@@ -70,3 +80,8 @@ class HistoricService:
     def _looks_like_portal_page(self, html: str) -> bool:
         marker = PORTAL_MARKERS.get(self._source, self._source)
         return marker in html[:200_000].lower()
+
+
+def _is_archive_error(html: str) -> bool:
+    head = html[:5000].lower()
+    return any(marker in head for marker in ARCHIVE_ERROR_MARKERS)
