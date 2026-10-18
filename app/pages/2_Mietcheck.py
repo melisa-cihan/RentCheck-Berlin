@@ -3,13 +3,9 @@
 from __future__ import annotations
 
 import streamlit as st
-from common import address_index, engine, fmt_eur, page
+from common import address_index, engine, fmt_eur, page, priors
 
-from mietcheck.domain.legal import legal_rent
-from mietcheck.domain.models import FlatQuery
-from mietcheck.domain.orientierungshilfe import EnergyInput, energy_checkboxes
-from mietcheck.domain.probabilistic import probability_over_cap, simulate_ovm
-from mietcheck.geo.addresses import ParsedAddress
+from mietcheck.analysis.rent_check import RentCheckInput, check_rent
 
 page("Mietcheck", "🧮")
 st.title("Mietcheck: Was ist die zulässige Miete?")
@@ -48,26 +44,24 @@ with st.form("flat"):
     submitted = st.form_submit_button("Berechnen", type="primary")
 
 if submitted:
-    geo = address_index().resolve(ParsedAddress(street=street, number=number, plz=plz))
+    flat = RentCheckInput(
+        street=street,
+        number=number,
+        plz=plz,
+        area_m2=area,
+        year_built=int(year),
+        rent_cold=rent,
+        energy_kwh=kwh or None,
+        full_equipment=full,
+        features=chosen,
+        others_absent=all_known,
+    )
+    check = check_rent(flat, table, hilfe, address_index(), priors())
+    geo, result = check.geo, check.legal
     if geo.precision == "none":
         st.warning(
             "Adresse nicht im Wohnlagenverzeichnis gefunden – alle Wohnlagen werden berücksichtigt."
         )
-    features: dict[str, bool | None] = (
-        {fid: False for fid in hilfe.all_feature_ids()} if all_known else {}
-    )
-    features.update(chosen)
-    query = FlatQuery(
-        area_m2=area,
-        year_min=int(year),
-        year_max=int(year),
-        wohnlagen=geo.wohnlagen,
-        regions=geo.regions,
-        features=features,
-        energy_kwh=kwh or None,
-        full_equipment=full,
-    )
-    result = legal_rent(query, table, hilfe)
     if not result.in_scope:
         st.error("Nicht im Anwendungsbereich: " + "; ".join(result.reasons_out_of_scope))
         st.stop()
@@ -87,11 +81,7 @@ if submitted:
             for c in result.cells
         )
     )
-    energy = EnergyInput(kwh=kwh or None)
-    samples = simulate_ovm(
-        query, table, hilfe, {}, n=2000, energy_flags=energy_checkboxes(hilfe, energy)
-    )
-    p_over = probability_over_cap(rent / area, samples)
+    p_over = check.p_over_cap or 0.0
     r1, r2, r3 = st.columns(3)
     r1.metric("Ortsübliche Vergleichsmiete", f"{result.ovm.low:.2f} – {result.ovm.high:.2f} €/m²")
     r2.metric(
@@ -99,13 +89,13 @@ if submitted:
         f"{fmt_eur(result.cap.low * area)} – {fmt_eur(result.cap.high * area)}",
     )
     r3.metric("Ihre Miete", f"{rent / area:.2f} €/m²", fmt_eur(rent), delta_color="off")
-    if rent > result.cap.high * area:
+    if check.verdict == "definitely_over":
         st.error(
             f"🔴 Über der Grenze – auch im günstigsten Fall für den Vermieter. "
             f"Mindestens {fmt_eur(rent - result.cap.high * area)} pro Monat zu viel "
             "(sofern keine Ausnahme wie Vormiete oder umfassende Modernisierung gilt)."
         )
-    elif rent <= result.cap.low * area:
+    elif check.verdict == "definitely_compliant":
         st.success("🟢 Zulässig – auch im ungünstigsten Fall für den Vermieter.")
     else:
         st.warning(

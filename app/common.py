@@ -61,6 +61,13 @@ def address_index() -> WohnlageIndex:
     return WohnlageIndex(pd.read_parquet(path))
 
 
+@st.cache_data
+def priors() -> dict[str, float]:
+    """Feature priors estimated by the nightly job (empty: 1 % default for every feature)."""
+    path = get_settings().paths.resolve("processed") / "feature_priors.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
 # Map levels: label -> (GeoJSON file, id property, name property, listing column)
 MAP_LEVELS = {
     "Bezirk (12)": ("bezirke.geojson", "namgem", "namgem", "bezirk"),
