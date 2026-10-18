@@ -1,18 +1,27 @@
-"""Map: share of likely overpriced flats per LOR Bezirksregion."""
+"""Map: share of likely overpriced flats per Bezirk or LOR Bezirksregion."""
 
 from __future__ import annotations
 
+import copy
+
 import pydeck as pdk
 import streamlit as st
-from common import BLUE_RAMP, CATEGORY_LABEL, assessed, bezirksregionen, listings, page
+from common import BLUE_RAMP, CATEGORY_LABEL, MAP_LEVELS, assessed, boundaries, listings, page
 
 MIN_FLATS = 8
 
 page("Karte", "🗺️")
-st.title("Karte: Überschreitungen nach Bezirksregion")
+st.title("Karte: Überschreitungen nach Gebiet")
 
 data = assessed(listings())
-f1, f2 = st.columns(2)
+f0, f1, f2 = st.columns([1, 1, 2])
+level = f0.radio(
+    "Ebene",
+    list(MAP_LEVELS),
+    help="Feinere Ebenen füllen sich mit wachsender "
+    "Datenmenge; Gebiete mit zu wenigen Wohnungen bleiben grau.",
+)
+filename, id_prop, name_prop, column = MAP_LEVELS[level]
 categories = f1.multiselect(
     "Kategorie", list(CATEGORY_LABEL), default=["regular"], format_func=CATEGORY_LABEL.get
 )
@@ -23,7 +32,7 @@ measure = f2.radio(
 )
 data = data[data["category"].isin(categories)]
 
-grouped = data.groupby("bzr_id").agg(
+grouped = data.groupby(column).agg(
     n=("listing_id", "size"),
     share=("prob_class", lambda s: (s == "likely_over").mean()),
     ratio=("ratio_p50", "median"),
@@ -31,18 +40,22 @@ grouped = data.groupby("bzr_id").agg(
 value_col = "share" if measure.startswith("Anteil") else "ratio"
 lo, hi = (0.0, 1.0) if value_col == "share" else (1.0, 2.0)
 
-geo = bezirksregionen()
+geo = copy.deepcopy(boundaries(filename))
+covered = 0
 for feature in geo["features"]:
     props = feature["properties"]
-    row = grouped.loc[props["bzr_id"]] if props["bzr_id"] in grouped.index else None
+    key, name = props[id_prop], props[name_prop]
+    row = grouped.loc[key] if key in grouped.index else None
     if row is None or row["n"] < MIN_FLATS:
-        props.update(fill=[200, 200, 200, 80], label=f"{props['bzr_name']}: zu wenige Daten")
+        n = 0 if row is None else int(row["n"])
+        props.update(fill=[200, 200, 200, 80], label=f"{name}: zu wenige Daten ({n} Wohnungen)")
         continue
+    covered += 1
     t = min(max((row[value_col] - lo) / (hi - lo), 0), 1)
     hexcolor = BLUE_RAMP[round(t * (len(BLUE_RAMP) - 1))]
     props["fill"] = [int(hexcolor[i : i + 2], 16) for i in (1, 3, 5)] + [190]
     props["label"] = (
-        f"{props['bzr_name']}: {row['share']:.0%} über Grenze · Median {row['ratio']:.2f}× "
+        f"{name}: {row['share']:.0%} über Grenze · Median {row['ratio']:.2f}× "
         f"Vergleichsmiete · {int(row['n'])} Wohnungen"
     )
 
@@ -66,8 +79,8 @@ st.pydeck_chart(
 )
 legend = "0 % → 100 %" if value_col == "share" else "1,0× → 2,0×"
 st.caption(
-    f"Hell → dunkel: {legend}. Grau: weniger als {MIN_FLATS} bewertbare Wohnungen. "
-    "Bezirksregionen nach LOR 2021."
+    f"Hell → dunkel: {legend}. {covered} von {len(geo['features'])} Gebieten mit "
+    f"mindestens {MIN_FLATS} bewertbaren Wohnungen; übrige grau."
 )
 
 st.subheader("Tabelle")

@@ -78,10 +78,17 @@ def address_index() -> WohnlageIndex:
     return WohnlageIndex(pd.read_parquet(path))
 
 
+# Map levels: label -> (GeoJSON file, id property, name property, listing column)
+MAP_LEVELS = {
+    "Bezirk (12)": ("bezirke.geojson", "namgem", "namgem", "bezirk"),
+    "Bezirksregion (143, LOR)": ("lor_bezirksregionen.geojson", "bzr_id", "bzr_name", "bzr_id"),
+}
+
+
 @st.cache_data
-def bezirksregionen() -> dict:  # type: ignore[type-arg]
-    """LOR Bezirksregionen as GeoJSON dict."""
-    path = get_settings().paths.resolve("raw") / "geo" / "lor_bezirksregionen.geojson"
+def boundaries(filename: str) -> dict:  # type: ignore[type-arg]
+    """Boundary layer as GeoJSON dict (WGS84)."""
+    path = get_settings().paths.resolve("raw") / "geo" / filename
     return json.loads(gpd.read_file(path).to_crs(4326).to_json())
 
 
