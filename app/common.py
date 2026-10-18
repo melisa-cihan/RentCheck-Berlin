@@ -9,6 +9,13 @@ import geopandas as gpd
 import pandas as pd
 import streamlit as st
 
+from mietcheck.analysis.views import (  # noqa: F401  (re-exported for the pages)
+    CATEGORY_LABEL,
+    PORTAL_LABEL,
+    STATUS_LABEL,
+    assessed,
+    load_listings,
+)
 from mietcheck.geo.wohnlage_index import WohnlageIndex
 from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
 from mietcheck.settings import get_settings
@@ -20,25 +27,8 @@ EDITION = 2026
 # compliance classes (always shown with a label), one blue ramp for magnitudes, categorical
 # slots 1-3 for up to three series.
 STATUS = {"likely_over": "#d03b3b", "uncertain": "#fab219", "likely_compliant": "#0ca30c"}
-STATUS_LABEL = {
-    "likely_over": "wahrscheinlich über Grenze",
-    "uncertain": "unklar",
-    "likely_compliant": "wahrscheinlich zulässig",
-}
 CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a"]
 BLUE_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
-CATEGORY_LABEL = {
-    "regular": "regulär",
-    "furnished": "nur möbliert",
-    "temporary": "nur befristet",
-    "furnished_temporary": "möbliert + befristet",
-}
-PORTAL_LABEL = {
-    "immoscout": "ImmoScout24",
-    "kleinanzeigen": "Kleinanzeigen",
-    "inberlinwohnen": "inberlinwohnen (landeseigen)",
-    "immowelt": "Immowelt",
-}
 
 
 def page(title: str, icon: str = "🏠") -> None:
@@ -51,19 +41,7 @@ def page(title: str, icon: str = "🏠") -> None:
 @st.cache_data(show_spinner="Lade Inserate …")
 def listings() -> pd.DataFrame:
     """Processed listings (one row per listing, incl. duplicate and estimate columns)."""
-    frame = pd.read_parquet(get_settings().paths.resolve("processed") / "listings.parquet")
-    frame["eur_m2"] = frame["rent_cold"] / frame["area_m2"]
-    frame["ratio_p50"] = frame["eur_m2"] / frame["ovm_p50"]
-    frame["excess_p50"] = (frame["rent_cold"] - 1.1 * frame["ovm_p50"] * frame["area_m2"]).clip(
-        lower=0
-    )
-    frame["bzr_id"] = frame["plr_id"].str[:6]
-    return frame
-
-
-def assessed(frame: pd.DataFrame) -> pd.DataFrame:
-    """Unique flats (canonical records) with a probabilistic estimate."""
-    return frame[frame["is_canonical"] & frame["prob_class"].notna()]
+    return load_listings(get_settings().paths.resolve("processed") / "listings.parquet")
 
 
 @st.cache_resource(show_spinner="Lade Mietspiegel …")
