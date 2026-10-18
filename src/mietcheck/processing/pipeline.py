@@ -18,6 +18,7 @@ from mietcheck.extraction.base import FeatureExtractor
 from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor, merge
 from mietcheck.geo.wohnlage_index import WohnlageIndex
 from mietcheck.processing.assess import Assessment, assess
+from mietcheck.processing.dedup import find_duplicates
 from mietcheck.processing.normalize import NormalizedListing, normalize
 
 
@@ -126,4 +127,4 @@ def process(
             }
         )
         records.append(record)
-    return pd.DataFrame.from_records(records)
+    return find_duplicates(pd.DataFrame.from_records(records))
