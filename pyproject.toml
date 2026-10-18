@@ -41,7 +41,7 @@ src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
-allowed-confusables = ["–"]  # German source documents use en dashes
+allowed-confusables = ["–", "×", "−", "ℹ"]  # German typography in source documents and UI texts
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E501"]  # HTML/JSON fixtures
