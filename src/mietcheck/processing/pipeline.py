@@ -66,6 +66,8 @@ def _row(listing: NormalizedListing, geo: Any, assessment: Assessment) -> dict[s
             "lat": geo.lat,
             "lon": geo.lon,
             "category": assessment.category,
+            "furnished": assessment.furnished,
+            "temporary": assessment.temporary,
             "exclusion_reason": assessment.exclusion_reason,
         }
     )

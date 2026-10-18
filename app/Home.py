@@ -41,7 +41,7 @@ st.caption(
     "weil dort Zuschläge bzw. Ausnahmen gelten können."
 )
 fig = go.Figure()
-order = ["regular", "furnished", "temporary"]
+order = list(CATEGORY_LABEL)
 for cls in ["likely_over", "uncertain", "likely_compliant"]:
     shares = [(flats[flats["category"] == c]["prob_class"] == cls).mean() * 100 for c in order]
     counts = [int((flats[flats["category"] == c]["prob_class"] == cls).sum()) for c in order]
@@ -58,7 +58,7 @@ for cls in ["likely_over", "uncertain", "likely_compliant"]:
     )
 fig.update_layout(
     barmode="stack",
-    height=260,
+    height=300,
     margin={"l": 0, "r": 0, "t": 10, "b": 0},
     xaxis={"title": "Anteil in %", "range": [0, 100], "gridcolor": "rgba(128,128,128,0.2)"},
     legend={"orientation": "h", "y": -0.35},

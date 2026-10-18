@@ -34,7 +34,9 @@ STOVE_HEATING = {"stove_heating"}
 class Assessment(BaseModel):
     """Everything derived for one listing."""
 
-    category: str  # regular | furnished | temporary | excluded
+    category: str  # regular | furnished | temporary | furnished_temporary | excluded
+    furnished: bool = False
+    temporary: bool = False
     exclusion_reason: str | None = None
     query: FlatQuery | None = None
     legal: LegalRentResult | None = None
@@ -110,7 +112,13 @@ def assess(
     if reason:
         return Assessment(category="excluded", exclusion_reason=reason)
     assert listing.rent_cold is not None and listing.area_m2 is not None
-    category = "furnished" if text.furnished else "temporary" if text.temporary else "regular"
+    furnished, temporary = bool(text.furnished), bool(text.temporary)
+    category = {
+        (False, False): "regular",
+        (True, False): "furnished",
+        (False, True): "temporary",
+        (True, True): "furnished_temporary",
+    }[(furnished, temporary)]
     year_min, year_max = _year_range(listing, text, table.max_year)
     features = {**text.mietspiegel, **structured_features(listing)}
     query = FlatQuery(
@@ -126,7 +134,14 @@ def assess(
     )
     legal = legal_rent(query, table, hilfe)
     classification = classify(listing.rent_cold, listing.area_m2, legal)
-    return Assessment(category=category, query=query, legal=legal, classification=classification)
+    return Assessment(
+        category=category,
+        furnished=furnished,
+        temporary=temporary,
+        query=query,
+        legal=legal,
+        classification=classification,
+    )
 
 
 __all__ = ["Assessment", "RentClass", "assess", "structured_features"]

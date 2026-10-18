@@ -27,7 +27,12 @@ STATUS_LABEL = {
 }
 CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a"]
 BLUE_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
-CATEGORY_LABEL = {"regular": "regulär", "furnished": "möbliert", "temporary": "befristet"}
+CATEGORY_LABEL = {
+    "regular": "regulär",
+    "furnished": "nur möbliert",
+    "temporary": "nur befristet",
+    "furnished_temporary": "möbliert + befristet",
+}
 PORTAL_LABEL = {
     "immoscout": "ImmoScout24",
     "kleinanzeigen": "Kleinanzeigen",

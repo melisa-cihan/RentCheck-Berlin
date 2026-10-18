@@ -115,7 +115,15 @@ def test_furnished_category_and_contradictory_year_hints(engine) -> None:  # typ
     listing = _immoscout().model_copy(update={"year_built": None})
     text = TextFeatures(furnished=True, year_min=2015, year_max=1949)
     result = assess(listing, GeoMatch(precision="none"), text, table, hilfe)
-    assert result.category == "furnished"
+    assert result.category == "furnished" and result.furnished and not result.temporary
+    both = assess(
+        listing,
+        GeoMatch(precision="none"),
+        TextFeatures(furnished=True, temporary=True),
+        table,
+        hilfe,
+    )
+    assert both.category == "furnished_temporary"
     assert result.query and (result.query.year_min, result.query.year_max) == (1800, 2026)
 
 
