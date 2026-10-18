@@ -49,3 +49,8 @@ landlord can be grouped without storing the identity. No contact e-mail in the U
   full equipment is unknown and to both bounds when it is known to be missing.
 - Construction year 2014: Mietpreisbremse new-build exemption (first use after 1 Oct 2014)
   cannot be decided → classified "not assessable".
+
+## 2026-10-18 – Immowelt collection disabled
+The only reachable Immowelt page (server-rendered first page) is ordered by relevance, not date:
+over 16 h it returned the same 30 listings and nothing new, while later pages and exposés are
+behind DataDome. The adapter stays in the code; the 30 collected listings stay in the database.

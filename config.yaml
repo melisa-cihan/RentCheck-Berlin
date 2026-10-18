@@ -35,7 +35,8 @@ collector:
   full_sweep_max_pages: 100
   details_per_cycle: 120
   alert_no_new_hours: 6
-  portals: [immoscout, kleinanzeigen, inberlinwohnen, immowelt]
+  # immowelt disabled 2026-10-18: first page is static (relevance order), paging behind DataDome
+  portals: [immoscout, kleinanzeigen, inberlinwohnen]
 
 historic:
   db_path: data/historic/historic.db
