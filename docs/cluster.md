@@ -33,6 +33,7 @@ changes.
 | continuously | Deployment `mietcheck-collector` | live collection (15 min cadence per portal) + Wayback backfill; DB backup to the shared volume every 6 h |
 | 02:30 daily | CronJob `mietcheck-nightly` (CPU) | newest DB backup → LLM request export → full processing → `/backup/processed/listings.parquet` + `nightly_summary.json` |
 | 03:30 daily | CronJob `mietcheck-llm-nightly` (GPU) | answers new LLM requests (resumable, quick when nothing is new) |
+| 05:00 daily | CronJob `mietcheck-nightly-merge` (CPU) | same processing again, so the night's LLM answers are in the data the same morning |
 
 The nightly jobs run from `/backup/app` (code copied there by `scripts/deploy_code.sh`) and
 keep their own venv in `/backup/venv`. Results reach the laptop with `make sync`
