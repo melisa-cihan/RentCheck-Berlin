@@ -30,12 +30,12 @@ changes.
 
 | When (Europe/Berlin) | Object | What |
 |---|---|---|
-| continuously | Deployment `mietcheck-collector` | live collection (15 min cadence per portal) + Wayback backfill; DB backup to the shared volume every 6 h |
-| every 6 h, 01:30/07:30/13:30/19:30 UTC | CronJob `mietcheck-nightly` (CPU) | newest DB backup → LLM request export → full processing → `/backup/processed/listings.parquet` + `nightly_summary.json` |
-| every 6 h, 02:00/08:00/14:00/20:00 UTC | CronJob `mietcheck-llm-nightly` (GPU) | answers new LLM requests (resumable, quick when nothing is new) |
-| every 6 h, 03:30/09:30/15:30/21:30 UTC | CronJob `mietcheck-nightly-merge` (CPU) | same processing again, so the LLM answers are in the data right away |
+| continuously | Deployment `mietcheck-collector` | live collection (15 min cadence per portal) + Wayback backfill; DB backup to the shared volume every hour (72 kept) |
+| every 3 h at :20 (00:20, 03:20, … UTC) | CronJob `mietcheck-nightly` (CPU) | newest DB backup → LLM request export → full processing → `/backup/processed/listings.parquet` + `nightly_summary.json` |
+| every 3 h at :40 | CronJob `mietcheck-llm-nightly` (GPU) | answers new LLM requests (resumable, quick when nothing is new) |
+| every 3 h, 70 min after the LLM run (01:50, 04:50, … UTC) | CronJob `mietcheck-nightly-merge` (CPU) | same processing again, so the LLM answers are in the data right away |
 
-The runs follow the 6-hourly DB backups (xx:15 UTC); UTC keeps them aligned across daylight-saving changes.
+Hourly DB backups mean every run starts from data at most one hour old; the processed data is at most ~3 h behind the collector.
 
 The nightly jobs run from `/backup/app` (code copied there by `scripts/deploy_code.sh`) and
 keep their own venv in `/backup/venv`. Results reach the laptop with `make sync`

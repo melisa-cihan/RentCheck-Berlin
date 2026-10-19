@@ -6,9 +6,10 @@ metadata:
   name: mietcheck-nightly
   labels: {app: mietcheck, role: nightly}
 spec:
-  schedule: "30 1,7,13,19 * * *"  # 15 min after each 6-hourly DB backup (UTC)
+  schedule: "20 */3 * * *"  # every 3 h; hourly DB backups keep the input fresh
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600  # skip missed runs instead of catching up (avoids overlapping jobs)
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
