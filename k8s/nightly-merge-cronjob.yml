@@ -1,5 +1,5 @@
-# Morning re-run of the nightly processing (05:00, after the 03:30 LLM job) so the night's LLM
-# answers are merged the same day. Same job as nightly-cronjob.yml, only name and schedule differ.
+# Re-run of the processing 90 min after each LLM run so its
+# answers are merged right away. Same job as nightly-cronjob.yml, only name and schedule differ.
 # Mounts only the shared CephFS volume, so it runs on any node next to the collector.
 apiVersion: batch/v1
 kind: CronJob
@@ -7,8 +7,8 @@ metadata:
   name: mietcheck-nightly-merge
   labels: {app: mietcheck, role: nightly}
 spec:
-  schedule: "0 5 * * *"
-  timeZone: Europe/Berlin
+  schedule: "30 3,9,15,21 * * *"  # after the LLM run
+  timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3

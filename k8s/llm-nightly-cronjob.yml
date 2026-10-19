@@ -1,4 +1,4 @@
-# Nightly LLM extraction (GPU) for requests exported by mietcheck-nightly.
+# LLM extraction every 6 h (GPU) for requests exported by mietcheck-nightly.
 # Generated from k8s/llm-extract-job.yml. Resumable: answered requests are skipped.
 apiVersion: batch/v1
 kind: CronJob
@@ -6,8 +6,8 @@ metadata:
   name: mietcheck-llm-nightly
   labels: {app: mietcheck, role: llm}
 spec:
-  schedule: "30 3 * * *"
-  timeZone: Europe/Berlin
+  schedule: "0 2,8,14,20 * * *"  # after the processing run has exported new requests
+  timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
