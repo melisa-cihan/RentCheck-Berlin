@@ -322,14 +322,24 @@ def get_insights() -> dict[str, Any]:
     }
 
 
+def _report(filename: str, command: str) -> dict[str, Any]:
+    path = store.settings.paths.resolve("processed") / filename
+    if not path.exists():
+        raise HTTPException(404, f"report missing: run `mietcheck {command}`")
+    report: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return report
+
+
 @app.get("/api/model")
 def get_model() -> dict[str, Any]:
     """Hedonic model report (``mietcheck model``): spatial CV, SHAP importance, effects."""
-    path = store.settings.paths.resolve("processed") / "model.json"
-    if not path.exists():
-        raise HTTPException(404, "model report missing: run `mietcheck model`")
-    report: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return report
+    return _report("model.json", "model")
+
+
+@app.get("/api/history")
+def get_history() -> dict[str, Any]:
+    """Asking rents 2011-2016 against today (``mietcheck history``)."""
+    return _report("rent_history.json", "history")
 
 
 @app.get("/api/features")

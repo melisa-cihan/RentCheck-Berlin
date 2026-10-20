@@ -117,3 +117,10 @@ def test_model_report(client: TestClient) -> None:
     assert client.get("/api/model").status_code == 404
     path.write_text('{"n": 3, "cv": [], "importance": [], "effects": []}')
     assert client.get("/api/model").json()["n"] == 3
+
+
+def test_history_report(client: TestClient) -> None:
+    path = api.store.settings.paths.resolve("processed") / "rent_history.json"
+    assert client.get("/api/history").status_code == 404
+    path.write_text('{"yearly": [], "bezirke": []}')
+    assert client.get("/api/history").json() == {"yearly": [], "bezirke": []}

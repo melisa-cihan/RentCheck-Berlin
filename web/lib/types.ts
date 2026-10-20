@@ -163,3 +163,11 @@ export interface ModelReport {
   importance: { feature: string; label: string; mean_abs_shap: number }[];
   effects: { feature: string; label: string; groups: { group: string; mean_shap: number; n: number }[] }[];
 }
+
+export interface RentHistory {
+  source: string;
+  base_year: string;
+  current_year: string;
+  yearly: { year: string; n: number; p25: number; median: number; p75: number }[];
+  bezirke: { bezirk: string; then: number; now: number; n_then: number; n_now: number; change: number }[];
+}

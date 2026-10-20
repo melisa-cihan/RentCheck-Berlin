@@ -1,7 +1,7 @@
 // Thin typed client for the FastAPI backend (proxied under /api by next.config.mjs).
 import type {
   CheckRequest, CheckResult, FeatureGroup, Insights, ListingDetail, ListingPage, MapData, Meta,
-  ModelReport, Summary,
+  ModelReport, RentHistory, Summary,
 } from "./types";
 
 export class ApiError extends Error {
@@ -42,6 +42,7 @@ export const api = {
     request<MapData>(`/api/map/${level}${queryString({ category })}`),
   insights: () => request<Insights>("/api/insights"),
   model: () => request<ModelReport>("/api/model"),
+  history: () => request<RentHistory>("/api/history"),
   features: () => request<FeatureGroup[]>("/api/features"),
   methodology: () => request<string>("/api/methodology"),
   check: (body: CheckRequest) =>

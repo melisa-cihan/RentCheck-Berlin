@@ -119,6 +119,70 @@ st.caption(
     "Mietwucher (§ 291 StGB) setzt zusätzlich die Ausnutzung einer Zwangslage voraus."
 )
 
+st.subheader("Angebotsmieten damals und heute")
+history_path = ROOT / "data" / "processed" / "rent_history.json"
+if history_path.exists():
+    rent_history = json.loads(history_path.read_text(encoding="utf-8"))
+    years = pd.DataFrame(rent_history["yearly"])
+    base = years.set_index("year").loc[rent_history["base_year"], "median"]
+    now = years["median"].iloc[-1]
+    st.caption(
+        f"Median der Angebots-Kaltmiete auf ImmoScout24: {base:.2f} €/m² "
+        f"({rent_history['base_year']}) → {now:.2f} €/m² heute ({now / base - 1:+.0%}); "
+        "historische Werte aus archivierten Suchseiten (Wayback Machine)."
+    )
+    h1, h2 = st.columns([2, 3])
+    trend = go.Figure(
+        go.Scatter(
+            x=years["year"],
+            y=years["median"],
+            mode="markers+lines",
+            marker={"size": 9, "color": CATEGORICAL[0]},
+            error_y={
+                "type": "data",
+                "symmetric": False,
+                "array": years["p75"] - years["median"],
+                "arrayminus": years["median"] - years["p25"],
+                "color": CATEGORICAL[0],
+            },
+            hovertemplate="%{x}: %{y:.2f} €/m²<extra></extra>",
+        )
+    )
+    trend.update_layout(
+        height=320,
+        margin={"l": 0, "r": 0, "t": 10, "b": 0},
+        xaxis={"type": "category"},
+        yaxis={
+            "title": "€/m² (Median, 25.–75. Perzentil)",
+            "gridcolor": GRID,
+            "rangemode": "tozero",
+        },
+    )
+    h1.plotly_chart(trend, width="stretch")
+    districts = pd.DataFrame(rent_history["bezirke"]).iloc[::-1]
+    dumbbell = go.Figure()
+    for column, label, color in (
+        ("then", rent_history["base_year"], CATEGORICAL[0]),
+        ("now", "heute", CATEGORICAL[1]),
+    ):
+        dumbbell.add_scatter(
+            x=districts[column],
+            y=districts["bezirk"],
+            mode="markers",
+            name=label,
+            marker={"size": 11, "color": color},
+            hovertemplate="%{y}: %{x:.2f} €/m²<extra>" + label + "</extra>",
+        )
+    dumbbell.update_layout(
+        height=360,
+        margin={"l": 0, "r": 0, "t": 10, "b": 0},
+        xaxis={"title": "Median €/m²", "gridcolor": GRID, "rangemode": "tozero"},
+        legend={"orientation": "h", "y": -0.2},
+    )
+    h2.plotly_chart(dumbbell, width="stretch")
+else:
+    st.info("Mietverlauf fehlt – `make history` ausführen.")
+
 st.subheader("Was treibt die Überschreitung?")
 model_path = ROOT / "data" / "processed" / "model.json"
 if not model_path.exists():

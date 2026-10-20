@@ -90,7 +90,31 @@ centre (+0.11 within 4 km, −0.09 beyond 14 km) and a fitted kitchen. Portal an
 almost nothing once these are known. The model is descriptive: it shows associations in asking
 rents, not causes.
 
-## 5. Known limitations
+## 5. Asking rents then and now
+
+`analysis/history.py`, `mietcheck history` → `data/processed/rent_history.json`. The Wayback
+Machine archived ImmoScout24's Berlin search pages from 2011 to 2016 (about 18,000 captures,
+four page layouts, `historic/parsers.py`). Each listing counts once per year (first
+observation); the Ortsteil in the address is mapped to today's Bezirk through the official
+Ortsteil boundaries. The current side uses only today's ImmoScout listings, so both sides come
+from the same portal; the same plausibility bounds (3–45 €/m², 15–300 m²) apply to both.
+
+| year | listings | median €/m² |
+|---|---|---|
+| 2011 | 3,622 | 7.75 |
+| 2012 | 24,863 | 7.90 |
+| 2013 | 11,319 | 8.44 |
+| 2014 | 26,898 | 8.58 |
+| 2015 | 37,085 | 8.93 |
+| 2016 | 18,569 | 8.98 |
+| 2026 | 4,438 | 20.09 |
+
+The median asking rent per m² more than doubled since 2015 (+125 %), in every Bezirk (+108 %
+Steglitz-Zehlendorf to +165 % Marzahn-Hellersdorf). Caveats: asking rents are not contract
+rents; the archive captured search pages irregularly (more listings in some years than others);
+2026 covers the days collected so far.
+
+## 6. Known limitations
 
 - Listings ≠ concluded leases; expensive flats may stay online longer (selection bias).
 - Exemptions (previous rent, modernisation) are not observable; *comprehensive modernisation*
