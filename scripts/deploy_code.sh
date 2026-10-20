@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the current code to the cluster and restart the collector.
+# Copy the current code to the cluster, restart the collector and (if deployed) the web app.
 #   /data/app          (data volume)   used by the collector and historic containers
 #   /backup/app        (shared volume) used by the nightly CronJobs
 # Usage: scripts/deploy_code.sh
@@ -14,6 +14,7 @@ echo "Syncing code into ${POD}:/data/app and the shared volume"
 COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude .git \
   --exclude ./data/raw --exclude ./data/interim --exclude ./data/processed \
   --exclude ./data/snapshots --exclude ./data/historic --exclude ./data/backup \
+  --exclude ./web/node_modules --exclude ./web/.next \
   --exclude '__pycache__' --exclude '*.egg-info' . |
   kubectl exec -i "$POD" -c collector -- sh -c \
     "mkdir -p /data/app $SHARED && tee /tmp/code.tgz | tar xzf - -C /data/app &&
@@ -21,6 +22,9 @@ COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude .git \
 
 kubectl rollout restart deployment/mietcheck-collector
 kubectl rollout status deployment/mietcheck-collector --timeout=600s
+if kubectl get deployment mietcheck-web >/dev/null 2>&1; then
+  kubectl rollout restart deployment/mietcheck-web  # rebuilds the app from the new code
+fi
 
 # The container installs dependencies before starting; wait until the CLI is usable.
 for _ in $(seq 1 60); do

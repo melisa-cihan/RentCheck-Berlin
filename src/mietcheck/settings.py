@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -124,8 +125,20 @@ class Settings(BaseModel):
         return f"{self.http.user_agent} contact:{contact}" if contact else self.http.user_agent
 
 
+DATA_DIR_ENV = "MIETCHECK_DATA_{}"  # e.g. MIETCHECK_DATA_PROCESSED=/backup/processed
+
+
 @lru_cache(maxsize=1)
 def get_settings(path: Path = CONFIG_PATH) -> Settings:
-    """Load and validate the YAML configuration once per process."""
+    """Load and validate the YAML configuration once per process.
+
+    Data directories can be overridden per environment variable (``MIETCHECK_DATA_RAW``,
+    ``..._INTERIM``, ``..._PROCESSED``, ...), so the cluster app reads the cluster's volumes.
+    """
     with path.open(encoding="utf-8") as fh:
-        return Settings.model_validate(yaml.safe_load(fh))
+        raw = yaml.safe_load(fh)
+    for name in PathSettings.model_fields:
+        override = os.environ.get(DATA_DIR_ENV.format(name.upper()))
+        if override:
+            raw["paths"][name] = override
+    return Settings.model_validate(raw)

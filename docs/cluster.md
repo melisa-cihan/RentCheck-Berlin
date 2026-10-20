@@ -122,3 +122,20 @@ cycles (45 min) in which a portal started no search run. Every processing run wr
 | period | result |
 |---|---|
 | 17 Oct 2026 15:51 – 20 Oct 2026 11:13 UTC | no gap on any active portal (deploy restarts interrupt for about a minute) |
+
+## The app on the cluster
+
+`k8s/web-deployment.yml`: Deployment `mietcheck-web` (FastAPI + Next.js) on the processed data of
+the shared volume, always current without syncing. Open it with `make cluster-app` (VPN; a
+port-forward to http://localhost:3000). `scripts/deploy_code.sh` restarts it so it rebuilds from
+the new code (about 3 minutes).
+
+## Daily copy to the Mac (until the presentation)
+
+`scripts/install_daily_sync.sh` installs a macOS LaunchAgent that runs `sync_from_cluster.sh`
+every day at 20:00 (or on wake-up) into `~/MietCheck-data`, keeps the three newest database
+snapshots and removes itself after 31 Jan 2027 (`MIETCHECK_SYNC_END`). It only copies; without
+VPN or login it skips the day with a notification. The scripts are copied to
+`~/Library/Application Support/MietCheck` because macOS does not let background jobs read the
+Desktop folder. `make api|app` read the synced data automatically. Remove:
+`scripts/install_daily_sync.sh --remove`.

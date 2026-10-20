@@ -52,4 +52,4 @@ def test_missing_boundaries_are_downloaded_once(
     (tmp_path / "geo" / "ortsteile.geojson").write_text("{}")
     nightly.ensure_boundaries(None, tmp_path / "geo")  # type: ignore[arg-type]
     nightly.ensure_boundaries(None, tmp_path / "geo")  # type: ignore[arg-type]
-    assert calls == ["lor_planungsraeume", "bezirke"]
+    assert calls == ["lor_planungsraeume", "bezirke", "lor_bezirksregionen"]

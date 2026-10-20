@@ -129,3 +129,12 @@ def test_process_builds_parquet(settings: Settings) -> None:
 def test_historic_status_and_requeue(settings: Settings) -> None:
     assert "captures" in json.loads(_invoke("historic", "status"))
     assert "captures requeued" in _invoke("historic", "requeue", "--status", "empty")
+
+
+def test_data_dirs_can_be_overridden(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    get_settings.cache_clear()
+    monkeypatch.setenv("MIETCHECK_DATA_PROCESSED", str(tmp_path))
+    try:
+        assert get_settings().paths.resolve("processed") == tmp_path
+    finally:
+        get_settings.cache_clear()

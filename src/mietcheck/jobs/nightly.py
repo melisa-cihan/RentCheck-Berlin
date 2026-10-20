@@ -76,11 +76,11 @@ def _count_listings(path: Path) -> int:
         return 0
 
 
-BOUNDARY_LAYERS = ("ortsteile", "lor_planungsraeume", "bezirke")
+BOUNDARY_LAYERS = ("ortsteile", "lor_planungsraeume", "bezirke", "lor_bezirksregionen")
 
 
 def ensure_boundaries(client: PoliteClient, geo_dir: Path) -> None:
-    """Download missing boundary layers (enrichment and the analysis job need them)."""
+    """Download missing boundary layers (enrichment, analysis job and the cluster app)."""
     geo_dir.mkdir(parents=True, exist_ok=True)
     for name in BOUNDARY_LAYERS:
         if not (geo_dir / f"{name}.geojson").exists():

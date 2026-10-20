@@ -1,5 +1,10 @@
-.PHONY: install lint test probe deploy sync status process analyse validate app api web labels
+.PHONY: install lint test probe deploy sync status process analyse validate app api web cluster-app labels
 PY := .venv/bin
+# Cluster results synced by `make sync` / the daily LaunchAgent; the apps read them from here.
+SYNC_DIR ?= $(HOME)/MietCheck-data
+ifneq ($(wildcard $(SYNC_DIR)/processed/listings.parquet),)
+export MIETCHECK_DATA_PROCESSED := $(SYNC_DIR)/processed
+endif
 
 install:
 	python3.11 -m venv .venv && $(PY)/pip install -e ".[dev,app,api,ml]"
@@ -39,6 +44,9 @@ api:               ## JSON API for the web front end (http://localhost:8000/docs
 
 web:               ## Next.js front end (http://localhost:3000), needs `make api`
 	cd web && npm run dev
+
+cluster-app:       ## the app running on the cluster, live data: http://localhost:3000 (VPN)
+	kubectl port-forward service/mietcheck-web 3000:3000
 
 labels:            ## labelling / spot-check tool
 	$(PY)/streamlit run app/labeling.py

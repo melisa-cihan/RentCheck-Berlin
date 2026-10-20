@@ -1,0 +1,91 @@
+# The app on the cluster: FastAPI + Next.js on the processed data of the shared volume, always
+# current without syncing. Open with `make cluster-app` (port-forward, VPN required) and
+# http://localhost:3000. Both containers start from the code that scripts/deploy_code.sh copies
+# to /backup/app; the web container builds the app on start (about 2 minutes).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mietcheck-web
+  labels: {app: mietcheck, role: web}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mietcheck, role: web}
+  template:
+    metadata:
+      labels: {app: mietcheck, role: web}
+    spec:
+      nodeSelector:
+        gpu: "false"
+      containers:
+        - name: api
+          image: python:3.11-slim
+          workingDir: /backup/app
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              if [ ! -x /backup/venv-api/bin/uvicorn ] || [ pyproject.toml -nt /backup/venv-api/.installed ]; then
+                python -m venv /backup/venv-api
+                /backup/venv-api/bin/pip install --no-cache-dir -q -e ".[api]"
+                touch /backup/venv-api/.installed
+              fi
+              exec /backup/venv-api/bin/uvicorn mietcheck.api.app:app --host 0.0.0.0 --port 8000
+          env:
+            - {name: PYTHONUNBUFFERED, value: "1"}
+            - {name: MIETCHECK_DATA_PROCESSED, value: /backup/processed}
+            - {name: MIETCHECK_DATA_INTERIM, value: /backup/work}  # geo/addresses_2026.parquet
+            - {name: MIETCHECK_DATA_RAW, value: /backup/work}  # geo/*.geojson
+          ports:
+            - {name: api, containerPort: 8000}
+          readinessProbe:
+            httpGet: {path: /api/meta, port: 8000}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 250m, memory: 1500Mi}
+            limits: {cpu: "2", memory: 4Gi}
+          volumeMounts:
+            - {name: backup, mountPath: /backup}
+        - name: web
+          image: node:20-slim
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              mkdir -p /srv && cp -r /backup/app/web /srv/web && cd /srv/web
+              rm -rf node_modules .next
+              # npm cache in the container: thousands of small files are slow on CephFS
+              npm ci --no-audit --no-fund --cache /tmp/npm-cache
+              NEXT_TELEMETRY_DISABLED=1 npm run build
+              exec npx next start -p 3000
+          env:
+            - {name: API_URL, value: "http://127.0.0.1:8000"}
+            - {name: NEXT_TELEMETRY_DISABLED, value: "1"}
+          ports:
+            - {name: web, containerPort: 3000}
+          readinessProbe:
+            httpGet: {path: /, port: 3000}
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: backup, mountPath: /backup, readOnly: false}
+      volumes:
+        - name: backup
+          persistentVolumeClaim: {claimName: mietcheck-backup}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mietcheck-web
+  labels: {app: mietcheck, role: web}
+spec:
+  selector: {app: mietcheck, role: web}
+  ports:
+    - {name: web, port: 3000, targetPort: 3000}
+    - {name: api, port: 8000, targetPort: 8000}
