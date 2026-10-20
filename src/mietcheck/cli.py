@@ -40,6 +40,8 @@ historic_app = typer.Typer(help="Historic listings from the Wayback Machine.", n
 app.add_typer(historic_app, name="historic")
 
 JsonLogs = Annotated[bool, typer.Option(help="Emit JSON log lines (cluster).")]
+HISTORIC_BACKUP = "historic-latest.db"
+HISTORIC_LOCAL = f"data/historic/{HISTORIC_BACKUP}"  # where scripts/sync_from_cluster.sh puts it
 
 
 @contextmanager
@@ -177,6 +179,31 @@ def model() -> None:
     (processed / "model.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     best = max((r for r in report["cv"] if r["cv"].startswith("räumlich")), key=lambda r: r["r2"])
     typer.echo(f"{report['n']} flats | best spatial CV: {best['model']} R² {best['r2']:.2f}")
+
+
+@app.command()
+def history(
+    db: Annotated[str, typer.Option(help="Historic database.")] = HISTORIC_LOCAL,
+) -> None:
+    """Asking rents 2011-2016 (Wayback) against today -> ``processed/rent_history.json``."""
+    from mietcheck.analysis.history import combine, history_report, load_historic
+    from mietcheck.analysis.views import load_listings
+    from mietcheck.geo.boundaries import ortsteil_bezirk
+
+    settings = get_settings()
+    processed, geo = settings.paths.resolve("processed"), settings.paths.resolve("raw") / "geo"
+    both = combine(
+        load_historic(Path(db)),
+        load_listings(processed / "listings.parquet"),
+        ortsteil_bezirk(geo / "ortsteile.geojson", geo / "bezirke.geojson"),
+    )
+    report = history_report(both)
+    (processed / "rent_history.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    first, last = report["yearly"][0], report["yearly"][-1]
+    typer.echo(
+        f"median asking rent {first['year']}: {first['median']:.2f} €/m² -> "
+        f"{last['year']}: {last['median']:.2f} €/m² ({len(both)} listing-years)"
+    )
 
 
 @app.command("validate-engine")
@@ -499,11 +526,17 @@ def historic_run(json_logs: JsonLogs = True, repeat_hours: float = 24) -> None:
                     except (CollectorError, httpx.HTTPError) as exc:
                         # Archive unavailable: process what is queued, enumerate again later.
                         log.warning("historic.enumerate_failed", prefix=prefix, error=str(exc))
+            last_backup = time.monotonic()
             while any(repo.pending(source, 1) for source in services):
                 for service in services.values():
                     service.process(cfg.batch_size)
+                # Back up during long runs too: a single rate-limited capture can keep the
+                # queue from draining for days.
+                if time.monotonic() - last_backup >= settings.collector.backup_every_hours * 3600:
+                    repo.backup_to(backup_dir / HISTORIC_BACKUP)
+                    last_backup = time.monotonic()
                 time.sleep(cfg.pause_minutes * 60)
-            repo.backup_to(backup_dir / "historic-latest.db")
+            repo.backup_to(backup_dir / HISTORIC_BACKUP)
             typer.echo(json.dumps(repo.stats()))
             time.sleep(repeat_hours * 3600)
 

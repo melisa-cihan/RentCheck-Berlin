@@ -8,17 +8,32 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+kubectl delete pod mietcheck-sync --ignore-not-found --wait=true >/dev/null  # leftover of a previous run
 kubectl apply -f k8s/sync-pod.yml >/dev/null
 kubectl wait --for=condition=Ready pod/mietcheck-sync --timeout=120s >/dev/null
 trap 'kubectl delete pod mietcheck-sync --wait=false >/dev/null' EXIT
 
-copy() {  # remote local
-  if kubectl exec mietcheck-sync -- test -e "$1"; then
-    mkdir -p "$(dirname "$2")"
-    kubectl cp "mietcheck-sync:$1" "$2" >/dev/null && echo "  $1 -> $2"
-  else
+copy() {  # remote local; kubectl cp can truncate large files silently, so sizes are checked
+  if ! kubectl exec mietcheck-sync -- test -e "$1"; then
     echo "  (missing) $1"
+    return
   fi
+  mkdir -p "$(dirname "$2")"
+  local remote_size local_size
+  remote_size=$(kubectl exec mietcheck-sync -- stat -c %s "$1")
+  for attempt in 1 2 3; do
+    kubectl cp --retries=5 "mietcheck-sync:$1" "$2.part" >/dev/null 2>&1 || true
+    local_size=$(wc -c < "$2.part" 2>/dev/null | tr -d ' ' || echo 0)
+    if [ "$local_size" = "$remote_size" ]; then
+      mv "$2.part" "$2"
+      echo "  $1 -> $2"
+      return
+    fi
+    echo "  retry $attempt: $1 ($local_size of $remote_size bytes)"
+  done
+  rm -f "$2.part"
+  echo "  FAILED $1" >&2
+  return 1
 }
 
 LATEST=$(kubectl exec mietcheck-sync -- sh -c 'ls -1 /backup/mietcheck-*.db 2>/dev/null | tail -1' || true)

@@ -59,3 +59,12 @@ def enrich_addresses(
     )
     joined = joined[~joined.index.duplicated(keep="first")]
     return pd.DataFrame(joined.drop(columns="geometry"))
+
+
+def ortsteil_bezirk(ortsteile: Path, bezirke: Path) -> dict[str, str]:
+    """Ortsteil name -> Bezirk name (the Bezirk that contains the Ortsteil's interior point)."""
+    parts = gpd.read_file(ortsteile).to_crs(25833)
+    districts = gpd.read_file(bezirke).to_crs(25833)[["namgem", "geometry"]]
+    points = parts.set_geometry(parts.geometry.representative_point())
+    joined = gpd.sjoin(points, districts, predicate="within", how="left")
+    return dict(zip(joined["nam"], joined["namgem"], strict=True))
