@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pull the latest cluster results to this machine (run whenever the laptop is online + VPN).
 #   newest DB backup      -> data/snapshots/
-#   processed listings    -> data/processed/cluster/
+#   processed results     -> data/processed/ (listings, collection, model, history, time on market)
 #   LLM answers           -> data/interim/llm/
 #   historic database     -> data/historic/
 #   silver labels + eval  -> data/labels/, data/processed/cluster/
@@ -38,9 +38,11 @@ copy() {  # remote local; kubectl cp can truncate large files silently, so sizes
 
 LATEST=$(kubectl exec mietcheck-sync -- sh -c 'ls -1 /backup/mietcheck-*.db 2>/dev/null | tail -1' || true)
 [ -n "$LATEST" ] && copy "$LATEST" "data/snapshots/$(basename "$LATEST")"
-copy /backup/processed/listings.parquet data/processed/cluster/listings.parquet
-copy /backup/processed/nightly_summary.json data/processed/cluster/nightly_summary.json
-copy /backup/processed/collection.json data/processed/cluster/collection.json
+# Processed results go straight to data/processed/, where the apps read them.
+for f in listings.parquet feature_priors.json nightly_summary.json collection.json \
+         model.json rent_history.json time_on_market.json; do
+  copy "/backup/processed/$f" "data/processed/$f"
+done
 copy /backup/llm/answers.jsonl data/interim/llm/answers.jsonl
 copy /backup/historic-latest.db data/historic/historic-latest.db
 copy /backup/labels/answers.jsonl data/labels/silver/answers.jsonl

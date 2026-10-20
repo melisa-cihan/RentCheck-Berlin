@@ -1,4 +1,4 @@
-.PHONY: install lint test probe deploy sync status process model history validate app api web labels
+.PHONY: install lint test probe deploy sync status process analyse validate app api web labels
 PY := .venv/bin
 
 install:
@@ -25,11 +25,8 @@ status:
 process:           ## rebuild data/processed/listings.parquet locally from the newest snapshot
 	$(PY)/mietcheck process --llm-answers data/interim/llm
 
-model:             ## hedonic model + SHAP -> data/processed/model.json
-	$(PY)/mietcheck model
-
-history:           ## asking rents 2011-2016 vs today -> data/processed/rent_history.json
-	$(PY)/mietcheck history
+analyse:           ## model + SHAP, rent history, time on market (normally done by the cluster)
+	$(PY)/mietcheck analyse
 
 validate:          ## compare the engine with the official online query
 	$(PY)/mietcheck validate-engine --n 24

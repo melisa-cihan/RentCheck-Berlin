@@ -175,41 +175,44 @@ def process(
 
 
 @app.command()
-def model() -> None:
-    """Hedonic model of the rent ratio with spatial CV and SHAP -> ``processed/model.json``."""
-    from mietcheck.analysis.model import model_report
-    from mietcheck.analysis.views import VALUE_LABELS, assessed, load_listings
-
-    processed = get_settings().paths.resolve("processed")
-    report = model_report(assessed(load_listings(processed / "listings.parquet")), VALUE_LABELS)
-    (processed / "model.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
-    best = max((r for r in report["cv"] if r["cv"].startswith("räumlich")), key=lambda r: r["r2"])
-    typer.echo(f"{report['n']} flats | best spatial CV: {best['model']} R² {best['r2']:.2f}")
-
-
-@app.command()
-def history(
-    db: Annotated[str, typer.Option(help="Historic database.")] = HISTORIC_LOCAL,
+def analyse(
+    processed: Annotated[
+        str | None, typer.Option(help="Directory with listings.parquet; reports go here too.")
+    ] = None,
+    historic: Annotated[str, typer.Option(help="Historic database.")] = HISTORIC_LOCAL,
+    geo: Annotated[str | None, typer.Option(help="Directory with boundary GeoJSONs.")] = None,
 ) -> None:
-    """Asking rents 2011-2016 (Wayback) against today -> ``processed/rent_history.json``."""
+    """Analysis reports: hedonic model + SHAP, asking rents then and now, time on market.
+
+    Runs on the cluster after each processing run (CronJob ``mietcheck-analysis``).
+    """
     from mietcheck.analysis.history import combine, history_report, load_historic
-    from mietcheck.analysis.views import load_listings
+    from mietcheck.analysis.model import model_report
+    from mietcheck.analysis.time_on_market import time_on_market_report
+    from mietcheck.analysis.views import VALUE_LABELS, assessed, load_listings
     from mietcheck.geo.boundaries import ortsteil_bezirk
 
+    configure_logging(json_logs=False)
     settings = get_settings()
-    processed, geo = settings.paths.resolve("processed"), settings.paths.resolve("raw") / "geo"
-    both = combine(
-        load_historic(Path(db)),
-        load_listings(processed / "listings.parquet"),
-        ortsteil_bezirk(geo / "ortsteile.geojson", geo / "bezirke.geojson"),
-    )
-    report = history_report(both)
-    (processed / "rent_history.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
-    first, last = report["yearly"][0], report["yearly"][-1]
-    typer.echo(
-        f"median asking rent {first['year']}: {first['median']:.2f} €/m² -> "
-        f"{last['year']}: {last['median']:.2f} €/m² ({len(both)} listing-years)"
-    )
+    out = Path(processed) if processed else settings.paths.resolve("processed")
+    geo_dir = Path(geo) if geo else settings.paths.resolve("raw") / "geo"
+    listings = load_listings(out / "listings.parquet")
+
+    def write(name: str, report: object) -> None:
+        (out / name).write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str))
+        typer.echo(f"-> {out / name}")
+
+    write("model.json", model_report(assessed(listings), VALUE_LABELS))
+    write("time_on_market.json", time_on_market_report(listings))
+    if Path(historic).exists():
+        both = combine(
+            load_historic(Path(historic)),
+            listings,
+            ortsteil_bezirk(geo_dir / "ortsteile.geojson", geo_dir / "bezirke.geojson"),
+        )
+        write("rent_history.json", history_report(both))
+    else:
+        log.warning("analyse.no_historic_db", path=historic)
 
 
 @app.command("validate-engine")

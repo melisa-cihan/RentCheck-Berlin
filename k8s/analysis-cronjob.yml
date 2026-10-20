@@ -1,0 +1,52 @@
+# Analysis reports (CPU) 20 min after each processing merge: hedonic model + SHAP, asking rents
+# 2011-2016 vs today, time on market -> /backup/processed/{model,rent_history,time_on_market}.json.
+# Full python image: LightGBM needs the OpenMP runtime (libgomp), which the slim image lacks.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mietcheck-analysis
+  labels: {app: mietcheck, role: analysis}
+spec:
+  schedule: "10 2-23/3 * * *"  # 20 min after mietcheck-nightly-merge
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600  # skip missed runs instead of catching up
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels: {app: mietcheck, role: analysis}
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            gpu: "false"
+          containers:
+            - name: analysis
+              image: python:3.11
+              workingDir: /backup/app
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  if [ ! -x /backup/venv-analysis/bin/mietcheck ] || [ pyproject.toml -nt /backup/venv-analysis/.installed ]; then
+                    python -m venv /backup/venv-analysis
+                    /backup/venv-analysis/bin/pip install --no-cache-dir -q -e ".[ml]"
+                    touch /backup/venv-analysis/.installed
+                  fi
+                  exec /backup/venv-analysis/bin/mietcheck analyse \
+                    --processed /backup/processed \
+                    --historic /backup/historic-latest.db \
+                    --geo /backup/work/geo
+              env:
+                - {name: PYTHONUNBUFFERED, value: "1"}
+              resources:
+                requests: {cpu: "2", memory: 3Gi}
+                limits: {cpu: "4", memory: 8Gi}
+              volumeMounts:
+                - {name: backup, mountPath: /backup}
+          volumes:
+            - name: backup
+              persistentVolumeClaim: {claimName: mietcheck-backup}

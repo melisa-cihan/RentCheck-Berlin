@@ -22,7 +22,7 @@ from mietcheck.domain.orientierungshilfe import Orientierungshilfe
 from mietcheck.extraction.llm_batch_io import export_requests, read_answers
 from mietcheck.extraction.llm_extractor import PrecomputedLLMExtractor
 from mietcheck.extraction.regex_extractor import RegexExtractor
-from mietcheck.geo.boundaries import LAYERS, download_layer, enrich_addresses
+from mietcheck.geo.boundaries import download_layer, enrich_addresses
 from mietcheck.geo.wfs import iter_features
 from mietcheck.geo.wohnlage_index import WohnlageIndex
 from mietcheck.labels.review import REVIEWED_ANNOTATOR, apply_corrections, read_corrections
@@ -76,19 +76,27 @@ def _count_listings(path: Path) -> int:
         return 0
 
 
+BOUNDARY_LAYERS = ("ortsteile", "lor_planungsraeume", "bezirke")
+
+
+def ensure_boundaries(client: PoliteClient, geo_dir: Path) -> None:
+    """Download missing boundary layers (enrichment and the analysis job need them)."""
+    geo_dir.mkdir(parents=True, exist_ok=True)
+    for name in BOUNDARY_LAYERS:
+        if not (geo_dir / f"{name}.geojson").exists():
+            download_layer(client, name, geo_dir)
+
+
 def ensure_addresses(client: PoliteClient, work: Path, edition: int) -> Path:
     """Download and enrich the Wohnlage address list once; return its path."""
-    target = work / "geo" / f"addresses_{edition}.parquet"
+    geo_dir = work / "geo"
+    ensure_boundaries(client, geo_dir)
+    target = geo_dir / f"addresses_{edition}.parquet"
     if target.exists():
         return target
-    geo_dir = work / "geo"
-    geo_dir.mkdir(parents=True, exist_ok=True)
     url = WOHNLAGE_WFS.format(edition=edition)
     type_name = f"wohnlagenadr{edition}:wohnlagenadr{edition}"
     addresses = pd.DataFrame(iter_features(client, url, type_name))
-    for name in ("ortsteile", "lor_planungsraeume"):
-        if not (geo_dir / f"{name}.geojson").exists() and name in LAYERS:
-            download_layer(client, name, geo_dir)
     enriched = enrich_addresses(
         addresses,
         gpd.read_file(geo_dir / "ortsteile.geojson"),
