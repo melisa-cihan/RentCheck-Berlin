@@ -117,7 +117,7 @@ cd web && npm install && cd ..            # web front end (Node 20)
 
 make probe       # check every data source
 make cluster-app # the app running on the cluster, live data -> http://localhost:3000 (VPN)
-make sync        # copy the newest results to ~/MietCheck-data (also daily, automatically)
+make sync        # copy the newest cluster results into data/ (VPN)
 make api         # FastAPI on http://localhost:8000 (OpenAPI docs: /docs)
 make web         # Next.js app on http://localhost:3000
 make app         # Streamlit fallback on http://localhost:8501

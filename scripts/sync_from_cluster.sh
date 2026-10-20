@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Pull the latest cluster results to this Mac (VPN required). Copies only, computes nothing.
-# Destination: $MIETCHECK_SYNC_DIR (default ~/MietCheck-data, outside the Desktop folder so the
-# daily LaunchAgent may write there); `make api|app` read the processed data from there.
+# Pull the latest cluster results into the project's data/ folder (VPN required). Copies only,
+# computes nothing. Another destination can be set with $MIETCHECK_SYNC_DIR.
 #   newest DB backup      -> snapshots/
 #   processed results     -> processed/ (listings, collection, model, history, time on market, ...)
 #   LLM answers           -> interim/llm/
@@ -9,7 +8,7 @@
 #   silver labels + eval  -> labels/, processed/cluster/
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-DEST="${MIETCHECK_SYNC_DIR:-$HOME/MietCheck-data}"
+DEST="${MIETCHECK_SYNC_DIR:-$HERE/../data}"
 # The pod manifest sits next to this script when installed for the LaunchAgent.
 POD_MANIFEST="$HERE/sync-pod.yml"
 [ -f "$POD_MANIFEST" ] || POD_MANIFEST="$HERE/../k8s/sync-pod.yml"

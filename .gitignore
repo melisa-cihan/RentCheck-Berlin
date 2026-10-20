@@ -34,3 +34,6 @@ data/snapshots/
 data/labels/silver/requests.jsonl
 data/labels/silver/llm_batch.py
 data/labels/silver/schema.json
+
+# Local artefacts: logs, temporary files, screenshots, git backup (never committed)
+local/

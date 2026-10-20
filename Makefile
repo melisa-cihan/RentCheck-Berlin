@@ -1,10 +1,5 @@
 .PHONY: install lint test probe deploy sync status process analyse validate app api web cluster-app labels
 PY := .venv/bin
-# Cluster results synced by `make sync` / the daily LaunchAgent; the apps read them from here.
-SYNC_DIR ?= $(HOME)/MietCheck-data
-ifneq ($(wildcard $(SYNC_DIR)/processed/listings.parquet),)
-export MIETCHECK_DATA_PROCESSED := $(SYNC_DIR)/processed
-endif
 
 install:
 	python3.11 -m venv .venv && $(PY)/pip install -e ".[dev,app,api,ml]"
