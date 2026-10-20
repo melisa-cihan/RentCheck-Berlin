@@ -130,12 +130,7 @@ the shared volume, always current without syncing. Open it with `make cluster-ap
 port-forward to http://localhost:3000). `scripts/deploy_code.sh` restarts it so it rebuilds from
 the new code (about 3 minutes).
 
-## Daily copy to the Mac (until the presentation)
+## Copying results to the Mac
 
-`scripts/install_daily_sync.sh` installs a macOS LaunchAgent that runs `sync_from_cluster.sh`
-every day at 20:00 (or on wake-up) into `~/MietCheck-data`, keeps the three newest database
-snapshots and removes itself after 31 Jan 2027 (`MIETCHECK_SYNC_END`). It only copies; without
-VPN or login it skips the day with a notification. The scripts are copied to
-`~/Library/Application Support/MietCheck` because macOS does not let background jobs read the
-Desktop folder. `make api|app` read the synced data automatically. Remove:
-`scripts/install_daily_sync.sh --remove`.
+`make sync` (VPN) copies the newest results into the project's `data/` folder. It is run by
+hand – regularly during the semester and once more at the data freeze before the presentation.
