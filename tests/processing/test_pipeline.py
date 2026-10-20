@@ -5,66 +5,16 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from mietcheck.collector.models import ListingDetail, ListingStub
-from mietcheck.extraction.regex_extractor import RegexExtractor
-from mietcheck.geo.wohnlage_index import WohnlageIndex
+from mietcheck.collector.models import ListingStub
 from mietcheck.processing.location import extract_location
-from mietcheck.processing.pipeline import iter_listings, process_with_estimates
-from mietcheck.reference.loader import load_orientierungshilfe, load_table
+from mietcheck.processing.pipeline import iter_listings
 from mietcheck.storage.sqlite_repo import ListingRepository
-
-REFERENCE = Path(__file__).resolve().parents[2] / "data" / "reference"
-ADDRESSES = pd.DataFrame(
-    [("Teststraße", "010", "10115", "mittel", "Ost", 52.53, 13.39, "Mitte")],
-    columns=["strasse", "hnr", "plz", "wol", "stadtteil", "lat", "lon", "ortsteil"],
-).assign(bezname="Mitte", plr_name="PLR", plr_id="01100101")
-
-
-def _detail(rent: float, text: str, year: str = "1910") -> dict:  # type: ignore[type-arg]
-    return {
-        "sections": [{"type": "TEXT_AREA", "title": "Objektbeschreibung", "text": text}],
-        "attributes": {
-            "obj_baseRent": str(rent),
-            "obj_livingSpace": "60",
-            "obj_noRooms": "2",
-            "obj_yearConstructed": year,
-            "obj_street": "Teststra&szlig;e",
-            "obj_houseNumber": "10",
-            "obj_zipCode": "10115",
-            "obj_regio4": "no_information",
-        },
-    }
-
-
-LISTINGS = {
-    "1": _detail(1500, "Schöne Altbauwohnung mit Einbauküche."),
-    "2": _detail(500, "Günstige Wohnung."),
-    "3": _detail(1500, "Möblierte Wohnung, befristet für 6 Monate."),
-    "4": _detail(1200, "Wohnungstausch gesucht! Biete 2 Zimmer gegen 3 Zimmer."),
-}
+from tests.fixtures import LISTINGS, immoscout_detail, make_db, process_fixture
 
 
 @pytest.fixture(scope="module")
 def processed(tmp_path_factory: pytest.TempPathFactory) -> pd.DataFrame:
-    db = tmp_path_factory.mktemp("db") / "mietcheck.db"
-    repo = ListingRepository(db)
-    repo.upsert_seen(
-        [
-            ListingStub(portal="immoscout", listing_id=i, url=f"u{i}", summary={"title": "2 Zi"})
-            for i in LISTINGS
-        ],
-        has_details=True,
-    )
-    for listing_id, content in LISTINGS.items():
-        repo.save_detail(ListingDetail(portal="immoscout", listing_id=listing_id, content=content))
-    repo.close()
-    frame, priors = process_with_estimates(
-        db,
-        WohnlageIndex(ADDRESSES),
-        load_table(REFERENCE / "mietspiegel_2026.csv"),
-        load_orientierungshilfe(REFERENCE / "spanneneinordnung_2026.yaml"),
-        RegexExtractor(),
-    )
+    frame, priors = process_fixture(make_db(tmp_path_factory.mktemp("db") / "mietcheck.db"))
     assert priors and all(0.01 <= p <= 0.95 for p in priors.values())
     return frame.set_index("listing_id")
 
@@ -108,6 +58,6 @@ def test_iter_listings_reads_details(tmp_path: Path) -> None:
 
 
 def test_immoscout_placeholder_is_not_a_place() -> None:
-    location = extract_location("immoscout", {}, _detail(1000, ""))
+    location = extract_location("immoscout", {}, immoscout_detail(1000, ""))
     assert location.address.locality is None
     assert location.address.street == "Teststraße"

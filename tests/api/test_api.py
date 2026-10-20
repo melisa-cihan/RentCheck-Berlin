@@ -1,80 +1,111 @@
-"""Web API on the local processed data (skipped without data)."""
+"""Web API on fixture data produced by the real pipeline (no network, runs in CI)."""
 
-from pathlib import Path
+import os
+from collections.abc import Iterator
 
 import pytest
+from fastapi.testclient import TestClient
 
-ROOT = Path(__file__).resolve().parents[2]
-NEEDED = [
-    ROOT / "data" / "processed" / "listings.parquet",
-    ROOT / "data" / "interim" / "geo" / "addresses_2026.parquet",
-    ROOT / "data" / "raw" / "geo" / "bezirke.geojson",
-]
-pytestmark = pytest.mark.skipif(
-    not all(p.exists() for p in NEEDED), reason="needs processed listings and geo data"
-)
+from mietcheck.api import app as api
+from mietcheck.api.store import DataStore
+from mietcheck.settings import PROJECT_ROOT, get_settings
+from tests.fixtures import make_data_dir
 
 
 @pytest.fixture(scope="module")
-def client():  # type: ignore[no-untyped-def]
-    from fastapi.testclient import TestClient
-
-    from mietcheck.api.app import app
-
-    return TestClient(app)
+def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
+    dirs = make_data_dir(tmp_path_factory.mktemp("data"))
+    base = get_settings()
+    settings = base.model_copy(
+        update={
+            "paths": base.paths.model_copy(
+                update={**dirs, "reference": PROJECT_ROOT / base.paths.reference}
+            )
+        }
+    )
+    original = api.store
+    api.store = DataStore(settings)
+    yield TestClient(api.app)
+    api.store = original
 
 
 @pytest.mark.parametrize(
     "url", ["/api/meta", "/api/summary", "/api/insights", "/api/features", "/api/methodology"]
 )
-def test_get_endpoints(client, url: str) -> None:  # type: ignore[no-untyped-def]
+def test_get_endpoints(client: TestClient, url: str) -> None:
     assert client.get(url).status_code == 200
 
 
-def test_listings_filter_sort_page(client) -> None:  # type: ignore[no-untyped-def]
+def test_summary_counts(client: TestClient) -> None:
+    summary = client.get("/api/summary").json()
+    assert summary["listings"] == 4 and summary["assessed_regular"] == 2
+    assert summary["excluded"] == {"Wohnungstausch": 1}
+    regular = next(c for c in summary["categories"] if c["key"] == "regular")
+    assert regular["n"] == {"likely_over": 1, "uncertain": 0, "likely_compliant": 1}
+
+
+def test_listings_filter_sort_page(client: TestClient) -> None:
     body = client.get(
-        "/api/listings", params={"category": "regular", "sort": "eur_m2", "order": "asc", "size": 5}
+        "/api/listings", params={"category": "regular", "sort": "eur_m2", "order": "asc", "size": 1}
     ).json()
-    rows = body["rows"]
-    assert len(rows) == 5 and body["total"] >= 5
-    assert all(r["category"] == "regular" for r in rows)
-    assert [r["eur_m2"] for r in rows] == sorted(r["eur_m2"] for r in rows)
+    assert body["total"] == 2 and len(body["rows"]) == 1
+    assert body["rows"][0]["rent_cold"] == 500
     assert sum(body["status_counts"].values()) == body["total"]
+    second = client.get(
+        "/api/listings",
+        params={"category": "regular", "sort": "eur_m2", "order": "asc", "size": 1, "page": 2},
+    ).json()
+    assert second["rows"][0]["rent_cold"] == 1500
+    assert client.get("/api/listings", params={"q": "nirgendwo"}).json()["total"] == 0
+    assert client.get("/api/listings", params={"area_min": 70}).json()["total"] == 0
 
 
-def test_listing_detail_and_errors(client) -> None:  # type: ignore[no-untyped-def]
-    row = client.get("/api/listings", params={"size": 1}).json()["rows"][0]
-    detail = client.get(f"/api/listings/{row['portal']}/{row['listing_id']}").json()
-    assert detail["listing"]["listing_id"] == row["listing_id"]
-    assert any(d["listing_id"] == row["listing_id"] for d in detail["duplicates"])
+def test_listing_detail_and_errors(client: TestClient) -> None:
+    detail = client.get("/api/listings/immoscout/1").json()
+    assert detail["listing"]["listing_id"] == "1"
+    assert [d["listing_id"] for d in detail["duplicates"]] == ["1"]
+    assert any(f["id"] == "kue_einbaukueche" for f in detail["features"])
     assert client.get("/api/listings/immoscout/does-not-exist").status_code == 404
     assert client.get("/api/listings", params={"sort": "url"}).status_code == 422
 
 
-def test_map_has_every_bezirk(client) -> None:  # type: ignore[no-untyped-def]
-    features = client.get("/api/map/bezirk").json()["geojson"]["features"]
-    assert len(features) == 12
-    assert all({"id", "name", "n", "share", "ratio"} <= f["properties"].keys() for f in features)
+@pytest.mark.parametrize("level", ["bezirk", "bezirksregion"])
+def test_map(client: TestClient, level: str) -> None:
+    body = client.get(f"/api/map/{level}").json()
+    features = body["geojson"]["features"]
+    assert len(features) == 2
+    mitte = features[0]["properties"]
+    assert mitte["n"] == 2  # both regular flats lie in Mitte / Bezirksregion 011001
+    assert mitte["share"] is None  # fewer than min_flats flats
 
 
-def test_check(client) -> None:  # type: ignore[no-untyped-def]
+def test_check(client: TestClient) -> None:
     body = {
-        "street": "Holzmannstraße",
+        "street": "Teststraße",
         "number": "10",
-        "plz": "12099",
+        "plz": "10115",
         "area_m2": 60,
         "year_built": 1910,
         "rent_cold": 1500,
     }
     result = client.post("/api/check", json=body).json()
     assert result["verdict"] == "definitely_over" and result["geo"]["precision"] == "address"
+    assert result["excess_min"] > 0
     assert client.post("/api/check", json={**body, "area_m2": 1}).status_code == 422
 
 
-def test_csv_export_uses_filters_and_labels(client) -> None:  # type: ignore[no-untyped-def]
-    response = client.get("/api/listings.csv", params={"category": "regular", "size": 1})
+def test_csv_export_uses_filters_and_labels(client: TestClient) -> None:
+    response = client.get("/api/listings.csv", params={"category": "regular"})
     lines = response.text.strip().splitlines()
     assert response.headers["content-type"].startswith("text/csv")
-    total = client.get("/api/listings", params={"category": "regular"}).json()["total"]
-    assert lines[0].startswith("Inserat,Bezirk,Einordnung") and len(lines) >= total + 1
+    assert lines[0].startswith("Inserat,Bezirk,Einordnung") and len(lines) == 3
     assert "wahrscheinlich" in response.text and "likely_over" not in response.text
+
+
+def test_store_reloads_rewritten_file(client: TestClient) -> None:
+    store = api.store
+    first = store.listings()
+    assert store.listings() is first  # cached while the file is unchanged
+    stat = store.listings_path.stat()
+    os.utime(store.listings_path, (stat.st_atime, stat.st_mtime + 10))
+    assert store.listings() is not first
