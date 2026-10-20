@@ -80,7 +80,8 @@ st.pydeck_chart(
 legend = "0 % → 100 %" if value_col == "share" else "1,0× → 2,0×"
 st.caption(
     f"Hell → dunkel: {legend}. {covered} von {len(geo['features'])} Gebieten mit "
-    f"mindestens {MIN_FLATS} bewertbaren Wohnungen; übrige grau."
+    f"mindestens {MIN_FLATS} bewertbaren Wohnungen; übrige grau. Grenzen: Geoportal Berlin "
+    "(dl-de/zero-2-0); LOR: Amt für Statistik Berlin-Brandenburg (CC BY 3.0 DE)."
 )
 
 st.subheader("Tabelle")

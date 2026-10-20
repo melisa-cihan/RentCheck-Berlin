@@ -21,8 +21,8 @@ egress 141.64.3.221). Results identical.
 
 | Source | URL | Probe | Notes |
 |---|---|---|---|
-| **Wohnlage 2026 WFS** | https://gdi.berlin.de/services/wfs/wohnlagenadr2026 | **downloaded** (`mietcheck geo wohnlage`) | 400,505 addresses: street, house number, PLZ, Bezirk, LOR Planungsraum name, Wohnlage, `stadtteil` = Ost/West exactly as defined by the Mietspiegel (old district borders, West-Staaken = Ost). Also used as official geocoder. |
-| Ortsteile, Bezirke, LOR 2021 (PLR, BZR) | `gdi.berlin.de/services/wfs/alkis_ortsteile`, `alkis_bezirke`, `lor_2021` | **downloaded** (`mietcheck geo boundaries`) | 97 Ortsteile, 542 Planungsräume; joined onto every address (`mietcheck geo addresses`). |
+| **Wohnlage 2026 WFS** | https://gdi.berlin.de/services/wfs/wohnlagenadr2026 | **downloaded** (`mietcheck geo wohnlage`) | Licence dl-de/zero-2-0 (WFS capabilities). 400,505 addresses: street, house number, PLZ, Bezirk, LOR Planungsraum name, Wohnlage, `stadtteil` = Ost/West exactly as defined by the Mietspiegel (old district borders, West-Staaken = Ost). Also used as official geocoder. |
+| Ortsteile, Bezirke, LOR 2021 (PLR, BZR) | `gdi.berlin.de/services/wfs/alkis_ortsteile`, `alkis_bezirke`, `lor_2021` | **downloaded** (`mietcheck geo boundaries`) | 97 Ortsteile, 542 Planungsräume; joined onto every address (`mietcheck geo addresses`). Licence: ALKIS layers dl-de/zero-2-0, LOR CC BY 3.0 DE (Amt für Statistik Berlin-Brandenburg). |
 | Mietspiegel PDFs 2017–2026 | mietspiegel.berlin.de (brochure, table, street directory) | **downloaded** (`mietcheck reference download`) | 2026 parsed (189 cells). Older editions use a grid layout, parser pending. |
 | ODIS PLZ | https://daten.odis-berlin.de/de/dataset/plz/ | 200 ok | |
 | Nominatim | https://nominatim.openstreetmap.org/ | 200 ok | Max 1 req/s, cache. |

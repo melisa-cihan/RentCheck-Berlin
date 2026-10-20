@@ -12,6 +12,8 @@ import type { AreaProps, MapData } from "@/lib/types";
 // No external basemap: the boundaries are the map (works offline, no API key, no tracking).
 maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
 
+const ATTRIBUTION =
+  "Bezirke: Geoportal Berlin (dl-de/zero-2-0) · LOR: Amt für Statistik Berlin-Brandenburg (CC BY 3.0 DE)";
 const BACKGROUND = { light: "#eef0f2", dark: "#202124" };
 const OUTLINE = { light: "#ffffff", dark: "#6b6a64" };
 
@@ -53,7 +55,7 @@ export default function ChoroplethMap({ data, measure, range, selected, onSelect
         sources: {},
         layers: [{ id: "background", type: "background", paint: { "background-color": BACKGROUND[theme] } }],
       },
-      attributionControl: { customAttribution: "Grenzen: Geoportal Berlin (dl-de/zero-2-0)" },
+      attributionControl: { customAttribution: ATTRIBUTION },
       center: [13.4, 52.51],
       zoom: 9.3,
       minZoom: 8,
