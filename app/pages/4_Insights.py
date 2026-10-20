@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from common import CATEGORICAL, CATEGORY_LABEL, PORTAL_LABEL, assessed, listings, page
+from common import CATEGORICAL, CATEGORY_LABEL, PORTAL_LABEL, ROOT, assessed, listings, page
 
 GRID = "rgba(128,128,128,0.2)"
 MIN_GROUP = 15
@@ -116,3 +118,56 @@ st.caption(
     "Werte über 4× sind bei 4× zusammengefasst. Wucher-Schwelle nur als Preisgrenze; "
     "Mietwucher (§ 291 StGB) setzt zusätzlich die Ausnutzung einer Zwangslage voraus."
 )
+
+st.subheader("Was treibt die Überschreitung?")
+model_path = ROOT / "data" / "processed" / "model.json"
+if not model_path.exists():
+    st.info("Modellbericht fehlt – `make model` ausführen.")
+    st.stop()
+report = json.loads(model_path.read_text(encoding="utf-8"))
+st.caption(
+    f"Gradient Boosting für {report['target'].lower()} bei {report['n']} regulären Wohnungen; "
+    "räumliche Kreuzvalidierung nach Bezirk, Einflüsse als SHAP-Werte (Verhältnispunkte)."
+)
+m1, m2 = st.columns([2, 3])
+cv = pd.DataFrame(report["cv"]).pivot(index="model", columns="cv", values="r2").round(2)
+m1.dataframe(cv, width="stretch")
+importance = pd.DataFrame(report["importance"]).head(10).iloc[::-1]
+bars = go.Figure(
+    go.Bar(
+        y=importance["label"],
+        x=importance["mean_abs_shap"],
+        orientation="h",
+        marker_color=CATEGORICAL[0],
+        hovertemplate="%{y}: %{x:.3f}<extra></extra>",
+    )
+)
+bars.update_layout(
+    height=340,
+    margin={"l": 0, "r": 0, "t": 10, "b": 0},
+    xaxis={"title": "mittlerer |SHAP|", "gridcolor": GRID},
+)
+m2.plotly_chart(bars, width="stretch")
+effect_cols = st.columns(3)
+for i, effect in enumerate(report["effects"]):
+    groups = pd.DataFrame(effect["groups"])
+    fig = go.Figure(
+        go.Bar(
+            y=groups["group"],
+            x=groups["mean_shap"],
+            orientation="h",
+            marker_color=[
+                CATEGORICAL[1] if v >= 0 else CATEGORICAL[0] for v in groups["mean_shap"]
+            ],
+            hovertemplate="%{y}: %{x:+.2f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title=effect["label"],
+        height=80 + 26 * len(groups),
+        margin={"l": 0, "r": 0, "t": 40, "b": 0},
+        yaxis={"autorange": "reversed"},
+        xaxis={"zeroline": True, "gridcolor": GRID},
+    )
+    effect_cols[i % 3].plotly_chart(fig, width="stretch")
+st.caption("Orange = erhöht das Verhältnis Miete/Vergleichsmiete, blau = senkt es.")

@@ -58,7 +58,39 @@ a vague record cannot chain two flats. Listings on the same portal that are onli
 time are different flats (identical units of a development); a repost replaces the old listing.
 Statistics use one canonical record per cluster (most complete record).
 
-## 4. Known limitations
+## 4. What drives overpricing (hedonic model)
+
+`analysis/model.py`, `mietcheck model` → `data/processed/model.json`.
+
+- **Target**: asking rent / median estimate of the local comparative rent, for regular flats
+  (ratio 0.3–4; outside that range the rent is a typo). Everything the Mietspiegel prices in is
+  already in the denominator, so the model explains the overshoot *beyond* the Mietspiegel.
+- **Features**: size, rooms, construction year, floor, energy value, Wohnlage, Ost/West,
+  distance to Alexanderplatz, coordinates, equipment flags, condition, portal, landlord type,
+  number of features read from the text. District names are not a feature.
+- **Validation**: spatial cross-validation with districts as groups (the model is always tested
+  on districts it has not seen), compared with random folds to show the leakage effect.
+- **Models**: mean predictor, ridge regression (one-hot, imputed) and gradient boosting
+  (LightGBM, shallow trees). Contributions per flat are exact tree SHAP values computed by LightGBM
+  (`pred_contrib`).
+
+Result (data as of 20 Oct 2026, 1,192 flats):
+
+| model | R² spatial CV | MAE | R² random CV |
+|---|---|---|---|
+| mean | −0.01 | 0.40 | 0.00 |
+| ridge | 0.19 | 0.34 | 0.22 |
+| gradient boosting | **0.32** | **0.31** | 0.43 |
+
+Boosting is worth its complexity (+0.13 R² over the linear model in the honest spatial setting);
+random folds overstate the quality by about a third. The strongest drivers are the condition
+(first occupancy, also after refurbishment: +0.3 to +0.4 ratio points – exactly where landlords
+may invoke the modernisation exemption) and the construction year, followed by distance to the
+centre (+0.11 within 4 km, −0.09 beyond 14 km) and a fitted kitchen. Portal and landlord type add
+almost nothing once these are known. The model is descriptive: it shows associations in asking
+rents, not causes.
+
+## 5. Known limitations
 
 - Listings ≠ concluded leases; expensive flats may stay online longer (selection bias).
 - Exemptions (previous rent, modernisation) are not observable; *comprehensive modernisation*
