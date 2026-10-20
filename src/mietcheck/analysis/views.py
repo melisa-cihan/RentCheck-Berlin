@@ -198,7 +198,8 @@ def all_columns() -> list[Column]:
 def load_listings(path: Path) -> pd.DataFrame:
     """Processed listings with the derived per-m² and ratio columns."""
     frame = pd.read_parquet(path)
-    for column in frame.columns.intersection(PLACEHOLDER_COLUMNS):  # ImmoScout's placeholder for an unknown quarter/street
+    # ImmoScout's placeholder for an unknown quarter/street
+    for column in frame.columns.intersection(PLACEHOLDER_COLUMNS):
         frame[column] = frame[column].where(~frame[column].isin(PLACEHOLDERS))
     frame["eur_m2"] = frame["rent_cold"] / frame["area_m2"]
     frame["ratio_p50"] = frame["eur_m2"] / frame["ovm_p50"]

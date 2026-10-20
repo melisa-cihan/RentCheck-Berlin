@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from mietcheck.geo.addresses import ParsedAddress, parse_address
 
 HIDDEN_NUMBERS = {"", "xx", "x", "-"}
+PLACEHOLDER = "no_information"  # ImmoScout's value for a field the landlord left empty
 
 
 class ListingLocation(BaseModel):
@@ -23,7 +24,7 @@ class ListingLocation(BaseModel):
 
 def _unescape(value: Any) -> str | None:
     """ImmoScout detail attributes are HTML-escaped ("Dudenstra&szlig;e")."""
-    return html.unescape(str(value)) if value else None
+    return html.unescape(str(value)) if value and value != PLACEHOLDER else None
 
 
 def _clean_number(value: Any) -> str | None:
