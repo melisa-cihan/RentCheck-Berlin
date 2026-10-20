@@ -40,6 +40,7 @@ LATEST=$(kubectl exec mietcheck-sync -- sh -c 'ls -1 /backup/mietcheck-*.db 2>/d
 [ -n "$LATEST" ] && copy "$LATEST" "data/snapshots/$(basename "$LATEST")"
 copy /backup/processed/listings.parquet data/processed/cluster/listings.parquet
 copy /backup/processed/nightly_summary.json data/processed/cluster/nightly_summary.json
+copy /backup/processed/collection.json data/processed/cluster/collection.json
 copy /backup/llm/answers.jsonl data/interim/llm/answers.jsonl
 copy /backup/historic-latest.db data/historic/historic-latest.db
 copy /backup/labels/answers.jsonl data/labels/silver/answers.jsonl

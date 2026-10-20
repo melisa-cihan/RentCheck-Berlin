@@ -48,6 +48,13 @@ export interface Summary {
   per_day: { date: string; n: number }[];
   geo_precision: Record<string, number>;
   excluded: Record<string, number>;
+  collection: {
+    start: string | null;
+    end: string | null;
+    coverage: number | null;
+    gap_threshold_minutes: number;
+    gaps: { portal: string; start: string; end: string; hours: number }[];
+  } | null;
 }
 
 export type Row = Record<string, string | number | boolean | null> & {

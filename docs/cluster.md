@@ -111,3 +111,13 @@ kubectl apply -f k8s/sync-pod.yml && kubectl wait --for=condition=Ready pod/miet
 mkdir -p data/interim/llm && kubectl cp mietcheck-sync:/backup/llm/answers.jsonl data/interim/llm/answers.jsonl
 mietcheck process --llm-answers data/interim/llm
 ```
+
+## Collection gaps
+
+`analysis/coverage.py` reads the collector's run log: a gap is a stretch of more than three
+cycles (45 min) in which a portal started no search run. Every processing run writes
+`processed/collection.json`; the overview page shows it under *Datenqualität*.
+
+| period | result |
+|---|---|
+| 17 Oct 2026 15:51 – 20 Oct 2026 11:13 UTC | no gap on any active portal (deploy restarts interrupt for about a minute) |

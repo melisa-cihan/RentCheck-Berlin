@@ -65,6 +65,16 @@ export default function Home() {
 
       <details className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm">
         <summary className="cursor-pointer font-medium">Datenqualität</summary>
+        {s.collection?.coverage != null && (
+          <p className="mt-3">
+            <strong>Erfassung</strong> seit {new Date(s.collection.start!).toLocaleString("de-DE")}:{" "}
+            {s.collection.gaps.length === 0
+              ? `lückenlos (kein Portal länger als ${s.collection.gap_threshold_minutes} min ohne Abruf).`
+              : `${pct(s.collection.coverage, 1)} der Zeit abgedeckt; Lücken: ${s.collection.gaps
+                  .map((g) => `${g.portal} ${new Date(g.start).toLocaleString("de-DE")} (${num(g.hours, 1)} h)`)
+                  .join(", ")}.`}
+          </p>
+        )}
         <div className="mt-3 grid gap-6 sm:grid-cols-2">
           <div>
             <div className="mb-2 text-xs font-medium text-muted">Genauigkeit der Lagezuordnung</div>

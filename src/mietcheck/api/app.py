@@ -135,6 +135,7 @@ def get_summary() -> dict[str, Any]:
         ],
         "per_day": [{"date": str(d), "n": int(n)} for d, n in per_day.items()],
         "geo_precision": {str(k): float(v) for k, v in precision.items()},
+        "collection": _optional_report("collection.json"),
         "excluded": {EXCLUSION_LABEL.get(str(k), str(k)): int(v) for k, v in excluded.items()},
     }
 
@@ -320,6 +321,11 @@ def get_insights() -> dict[str, Any]:
         ),
         "histogram": {"edges": HIST_BINS.tolist(), "counts": histogram},
     }
+
+
+def _optional_report(filename: str) -> dict[str, Any] | None:
+    path = store.settings.paths.resolve("processed") / filename
+    return _report(filename, "process") if path.exists() else None
 
 
 def _report(filename: str, command: str) -> dict[str, Any]:

@@ -112,7 +112,9 @@ from the same portal; the same plausibility bounds (3–45 €/m², 15–300 m²
 The median asking rent per m² more than doubled since 2015 (+125 %), in every Bezirk (+108 %
 Steglitz-Zehlendorf to +165 % Marzahn-Hellersdorf). Caveats: asking rents are not contract
 rents; the archive captured search pages irregularly (more listings in some years than others);
-2026 covers the days collected so far.
+2026 covers the days collected so far. Around the introduction of the Mietpreisbremse (June
+2015) the monthly medians stay at about 9 €/m² with no visible break; the monthly samples depend
+on which pages the archive captured, so we do not read an effect into them.
 
 ## 6. Known limitations
 
