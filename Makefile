@@ -1,8 +1,8 @@
-.PHONY: install lint test probe deploy sync status process validate app api web labels
+.PHONY: install lint test probe deploy sync status process model validate app api web labels
 PY := .venv/bin
 
 install:
-	python3.11 -m venv .venv && $(PY)/pip install -e ".[dev,app,api]"
+	python3.11 -m venv .venv && $(PY)/pip install -e ".[dev,app,api,ml]"
 
 lint:
 	$(PY)/ruff check src tests scripts && $(PY)/ruff format --check src tests scripts && $(PY)/mypy src/mietcheck
@@ -24,6 +24,9 @@ status:
 
 process:           ## rebuild data/processed/listings.parquet locally from the newest snapshot
 	$(PY)/mietcheck process --llm-answers data/interim/llm
+
+model:             ## hedonic model + SHAP -> data/processed/model.json
+	$(PY)/mietcheck model
 
 validate:          ## compare the engine with the official online query
 	$(PY)/mietcheck validate-engine --n 24

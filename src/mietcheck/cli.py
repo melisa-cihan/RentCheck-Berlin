@@ -166,6 +166,19 @@ def process(
     typer.echo(f"{len(frame)} listings from {db_path.name} -> {target}")
 
 
+@app.command()
+def model() -> None:
+    """Hedonic model of the rent ratio with spatial CV and SHAP -> ``processed/model.json``."""
+    from mietcheck.analysis.model import model_report
+    from mietcheck.analysis.views import VALUE_LABELS, assessed, load_listings
+
+    processed = get_settings().paths.resolve("processed")
+    report = model_report(assessed(load_listings(processed / "listings.parquet")), VALUE_LABELS)
+    (processed / "model.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    best = max((r for r in report["cv"] if r["cv"].startswith("räumlich")), key=lambda r: r["r2"])
+    typer.echo(f"{report['n']} flats | best spatial CV: {best['model']} R² {best['r2']:.2f}")
+
+
 @app.command("validate-engine")
 def validate_engine(
     n: int = 24,

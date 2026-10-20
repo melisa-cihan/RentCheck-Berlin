@@ -15,7 +15,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install
-        run: pip install -e ".[dev,app,api]"
+        run: pip install -e ".[dev,app,api,ml]"
       - name: Lint
         run: |
           ruff check src tests scripts app
