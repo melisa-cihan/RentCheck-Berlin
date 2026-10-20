@@ -18,7 +18,10 @@ from pathlib import Path
 import pdfplumber
 from pydantic import BaseModel
 
-WOHNLAGE_HEADING = re.compile(r"Mietspiegeltabelle \d{4} \u2013 (einfache|mittlere|gute) Wohnlage")
+# 2026 prints "einfache Wohnlage", 2024 "Einfache Wohnlage".
+WOHNLAGE_HEADING = re.compile(
+    r"Mietspiegeltabelle \d{4} \u2013 (einfache|mittlere|gute) Wohnlage", re.IGNORECASE
+)
 WOHNLAGE_KEYS = {"einfache": "einfach", "mittlere": "mittel", "gute": "gut"}
 EURO = r"(\d+,\d{2}) €"
 VALUE = rf"(?:{EURO}|[-*\u2013])"  # a missing value is printed as a dash or star
@@ -74,7 +77,7 @@ def parse_lines(lines: Iterable[str], edition: int) -> list[MietspiegelRow]:
         line = " ".join(raw.split())
         heading = WOHNLAGE_HEADING.search(line)
         if heading:
-            wohnlage = WOHNLAGE_KEYS[heading.group(1)]
+            wohnlage = WOHNLAGE_KEYS[heading.group(1).lower()]
             continue
         match = ROW.match(line)
         if not match or wohnlage is None:
