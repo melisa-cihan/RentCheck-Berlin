@@ -7,7 +7,7 @@ Namespace `ggyv9412`, kube context `oidc_ds_cluster`. Requires the BHT VPN (Fort
 | Object | File | Purpose |
 |---|---|---|
 | PVC `mietcheck-data` (20 Gi, `cephcsi`, RWO) | `k8s/pvc.yml` | code (`/data/app`), venv (`/data/venv`), SQLite DB + `status.json` |
-| PVC `mietcheck-backup` (20 Gi, `shared`/CephFS, RWX) | `k8s/pvc.yml` | daily DB backups (7 kept), separate storage backend |
+| PVC `mietcheck-backup` (120 Gi, `shared`/CephFS, RWX) | `k8s/pvc.yml` | hourly DB backups (72 kept), historic DB backup, processed results, LLM requests/answers, model cache; separate storage backend |
 | Deployment `mietcheck-collector` | `k8s/collector-deployment.yml` | `mietcheck collect`, one replica, CPU node (`gpu=false`) |
 | Pod `mietcheck-sync` | `k8s/sync-pod.yml` | read backups without touching the collector |
 | Pod `mietcheck-probe` | `k8s/probe-pod.yml` | one-off source probes from the cluster IP |
@@ -28,12 +28,13 @@ changes.
 
 ## Automation (runs without the laptop)
 
-| When (Europe/Berlin) | Object | What |
+| When (UTC) | Object | What |
 |---|---|---|
 | continuously | Deployment `mietcheck-collector` | live collection (15 min cadence per portal) + Wayback backfill; DB backup to the shared volume every hour (72 kept) |
 | every 3 h at :20 (00:20, 03:20, … UTC) | CronJob `mietcheck-nightly` (CPU) | newest DB backup → LLM request export → full processing → `/backup/processed/listings.parquet` + `nightly_summary.json` |
 | every 3 h at :40 | CronJob `mietcheck-llm-nightly` (GPU) | answers new LLM requests (resumable, quick when nothing is new) |
 | every 3 h, 70 min after the LLM run (01:50, 04:50, … UTC) | CronJob `mietcheck-nightly-merge` (CPU) | same processing again, so the LLM answers are in the data right away |
+| every 3 h, 20 min after the merge (02:10, 05:10, … UTC) | CronJob `mietcheck-analysis` (CPU, full Python image) | `mietcheck analyse`: model + SHAP, asking rents then/now, time on market → `/backup/processed/*.json` |
 
 Hourly DB backups mean every run starts from data at most one hour old; the processed data is at most ~3 h behind the collector.
 

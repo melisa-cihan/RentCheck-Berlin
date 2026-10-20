@@ -99,7 +99,8 @@ results: [docs/data_sources.md](docs/data_sources.md).
 7. **Analysis**: shares by district, LOR region, portal, landlord and category; hedonic model
    with spatial cross-validation and SHAP; asking rents 2011–2016 vs today.
 
-Details and limitations: [docs/methodology.md](docs/methodology.md).
+Details and limitations: [docs/methodology.md](docs/methodology.md). Every decision explained
+with the alternatives we rejected (incl. why LightGBM): [docs/project_report.md](docs/project_report.md).
 
 | | | |
 |---|---|---|
@@ -114,19 +115,18 @@ cp .env.example .env                      # optional contact address for the Use
 cd web && npm install && cd ..            # web front end (Node 20)
 
 make probe       # check every data source
-make sync        # newest data from the cluster (VPN to BHT)
-make process     # collector DB -> data/processed/listings.parquet
-make model       # hedonic model + SHAP -> data/processed/model.json
-make history     # asking rents 2011-2016 vs today -> data/processed/rent_history.json
+make sync        # newest results from the cluster (VPN to BHT) -> data/processed/
 make api         # FastAPI on http://localhost:8000 (OpenAPI docs: /docs)
 make web         # Next.js app on http://localhost:3000
 make app         # Streamlit fallback on http://localhost:8501
 make test lint   # tests (coverage ≥ 80 %, domain 100 %), ruff, mypy
 ```
 
-Collection runs on the BHT Kubernetes cluster (collector Deployment, processing and GPU
-CronJobs every 3 hours); deployment, logs, restarts and copying data out are described in
-[docs/cluster.md](docs/cluster.md). To collect on a home machine instead:
+Everything heavy runs on the BHT Kubernetes cluster: collection (Deployment), processing, LLM
+extraction (GPU) and the analysis reports (model + SHAP, rent history, time on market) as
+CronJobs every 3 hours; `make sync` only copies the finished results. `make process` and
+`make analyse` exist for reproducing a step locally from a snapshot. Deployment, logs,
+restarts and copying data out: [docs/cluster.md](docs/cluster.md). To collect on a home machine instead:
 `mietcheck collect` (long-running loop) or `mietcheck crawl --portal immoscout --details 20`.
 
 CI (GitHub Actions) runs lint, type checks, tests and the web build on every push.
