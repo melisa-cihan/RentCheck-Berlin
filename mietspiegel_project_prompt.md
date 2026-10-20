@@ -120,7 +120,7 @@ Report results with these confidence tiers. Optionally add a probabilistic versi
 ## 5. Methods
 
 1. **Cleaning & dedup**: normalise prices (Kalt vs Warm), area, rooms; detect duplicates across portals (area ± 1 m², rooms, geo proximity, price) – reuse Fredy's dedup where possible; remove WG rooms, commercial units, parking spaces, swaps (Tauschwohnung), and holiday rentals unless modelled separately.
-2. **Feature extraction from text**: 
+2. **Feature extraction from text**:
    - Baseline: regex/rules for construction year, floor, "Einbauküche", "Balkon", "Aufzug", "Parkett", "möbliert", "befristet", heating type, bath features, etc.
    - Main: **LLM template filling** with a Pydantic schema mirroring the Mietspiegel features (like the previous foreclosure project but feeding a legal calculation). Use constrained JSON output. Options: local model via Ollama (e.g. Llama 3.1 8B / Mistral-NeMo / Qwen) for zero cost, or Claude API if I approve the cost. Each feature value must be `true / false / unknown` – **"unknown" is a first-class value**.
    - **Evaluation**: I will hand-label ~100–150 listings (build a tiny labelling tool or a CSV template). Report per-feature precision/recall for regex vs LLM. This is a key slide.
