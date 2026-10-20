@@ -40,7 +40,7 @@ LATEST=$(kubectl exec mietcheck-sync -- sh -c 'ls -1 /backup/mietcheck-*.db 2>/d
 [ -n "$LATEST" ] && copy "$LATEST" "data/snapshots/$(basename "$LATEST")"
 # Processed results go straight to data/processed/, where the apps read them.
 for f in listings.parquet feature_priors.json nightly_summary.json collection.json \
-         model.json rent_history.json time_on_market.json; do
+         model.json rent_history.json time_on_market.json mietspiegel_change.json; do
   copy "/backup/processed/$f" "data/processed/$f"
 done
 copy /backup/llm/answers.jsonl data/interim/llm/answers.jsonl

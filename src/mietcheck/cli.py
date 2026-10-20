@@ -182,15 +182,17 @@ def analyse(
     historic: Annotated[str, typer.Option(help="Historic database.")] = HISTORIC_LOCAL,
     geo: Annotated[str | None, typer.Option(help="Directory with boundary GeoJSONs.")] = None,
 ) -> None:
-    """Analysis reports: hedonic model + SHAP, asking rents then and now, time on market.
+    """Analysis reports: model + SHAP, rents then and now, time on market, Mietspiegel change.
 
     Runs on the cluster after each processing run (CronJob ``mietcheck-analysis``).
     """
     from mietcheck.analysis.history import combine, history_report, load_historic
+    from mietcheck.analysis.mietspiegel_change import change_report
     from mietcheck.analysis.model import model_report
     from mietcheck.analysis.time_on_market import time_on_market_report
     from mietcheck.analysis.views import VALUE_LABELS, assessed, load_listings
     from mietcheck.geo.boundaries import ortsteil_bezirk
+    from mietcheck.reference.loader import load_table, table_path
 
     configure_logging(json_logs=False)
     settings = get_settings()
@@ -204,6 +206,16 @@ def analyse(
 
     write("model.json", model_report(assessed(listings), VALUE_LABELS))
     write("time_on_market.json", time_on_market_report(listings))
+    reference = settings.paths.resolve("reference")
+    regular = assessed(listings)
+    write(
+        "mietspiegel_change.json",
+        change_report(
+            regular[regular["category"] == "regular"],
+            load_table(table_path(reference, 2024)),
+            load_table(table_path(reference, 2026)),
+        ),
+    )
     if Path(historic).exists():
         both = combine(
             load_historic(Path(historic)),
