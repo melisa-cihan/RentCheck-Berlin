@@ -165,6 +165,12 @@ def process(
     target.parent.mkdir(parents=True, exist_ok=True)
     frame.to_parquet(target, index=False)
     (target.parent / "feature_priors.json").write_text(json.dumps(priors, indent=1))
+    from mietcheck.analysis.coverage import coverage_report, read_runs
+
+    coverage = coverage_report(
+        read_runs(db_path), settings.collector.portals, settings.collector.cycle_minutes
+    )
+    (target.parent / "collection.json").write_text(json.dumps(coverage, indent=1))
     typer.echo(f"{len(frame)} listings from {db_path.name} -> {target}")
 
 
@@ -330,7 +336,8 @@ def nightly(
     )
     client = PoliteClient(settings.user_agent, 120, 1, 2)
     try:
-        typer.echo(json.dumps(run_nightly(client, paths, edition), indent=2, default=str))
+        summary = run_nightly(client, paths, edition, settings.collector)
+        typer.echo(json.dumps(summary, indent=2, default=str))
     finally:
         client.close()
 

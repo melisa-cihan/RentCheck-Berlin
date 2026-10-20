@@ -16,6 +16,7 @@ import geopandas as gpd
 import pandas as pd
 import structlog
 
+from mietcheck.analysis.coverage import coverage_report, read_runs
 from mietcheck.collector.http import PoliteClient
 from mietcheck.domain.orientierungshilfe import Orientierungshilfe
 from mietcheck.extraction.llm_batch_io import export_requests, read_answers
@@ -30,6 +31,7 @@ from mietcheck.labels.schema import write_labels
 from mietcheck.labels.silver import to_label_rows
 from mietcheck.processing.pipeline import iter_listings, process_with_estimates
 from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
+from mietcheck.settings import CollectorSettings
 from mietcheck.storage.sqlite_repo import utcnow
 
 log = structlog.get_logger(__name__)
@@ -97,7 +99,10 @@ def ensure_addresses(client: PoliteClient, work: Path, edition: int) -> Path:
 
 
 def run_nightly(
-    client: PoliteClient, paths: NightlyPaths, edition: int = 2026
+    client: PoliteClient,
+    paths: NightlyPaths,
+    edition: int = 2026,
+    collector: CollectorSettings | None = None,
 ) -> dict[str, object]:
     """Export LLM requests and rebuild the processed listings table."""
     db_path = newest_backup(paths.backup_root)
@@ -127,6 +132,10 @@ def run_nightly(
         else {},
     }
     summary["extraction_eval"] = _evaluate_if_labelled(paths, hilfe)
+    if collector is not None:
+        coverage = coverage_report(read_runs(db_path), collector.portals, collector.cycle_minutes)
+        (paths.processed / "collection.json").write_text(json.dumps(coverage, indent=1))
+        summary["collection_coverage"] = coverage["coverage"]
     (paths.processed / "nightly_summary.json").write_text(
         json.dumps(summary, indent=2, default=str), encoding="utf-8"
     )
