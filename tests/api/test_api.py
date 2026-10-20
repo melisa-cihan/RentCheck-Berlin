@@ -109,3 +109,11 @@ def test_store_reloads_rewritten_file(client: TestClient) -> None:
     stat = store.listings_path.stat()
     os.utime(store.listings_path, (stat.st_atime, stat.st_mtime + 10))
     assert store.listings() is not first
+
+
+def test_model_report(client: TestClient) -> None:
+    path = api.store.settings.paths.resolve("processed") / "model.json"
+    path.unlink(missing_ok=True)
+    assert client.get("/api/model").status_code == 404
+    path.write_text('{"n": 3, "cv": [], "importance": [], "effects": []}')
+    assert client.get("/api/model").json()["n"] == 3

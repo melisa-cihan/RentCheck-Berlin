@@ -7,6 +7,7 @@ Every number comes from :mod:`mietcheck.analysis.views` and
 from __future__ import annotations
 
 import copy
+import json
 import math
 from dataclasses import asdict
 from typing import Annotated, Any, Literal
@@ -319,6 +320,16 @@ def get_insights() -> dict[str, Any]:
         ),
         "histogram": {"edges": HIST_BINS.tolist(), "counts": histogram},
     }
+
+
+@app.get("/api/model")
+def get_model() -> dict[str, Any]:
+    """Hedonic model report (``mietcheck model``): spatial CV, SHAP importance, effects."""
+    path = store.settings.paths.resolve("processed") / "model.json"
+    if not path.exists():
+        raise HTTPException(404, "model report missing: run `mietcheck model`")
+    report: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return report
 
 
 @app.get("/api/features")

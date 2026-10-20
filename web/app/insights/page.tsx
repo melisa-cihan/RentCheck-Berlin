@@ -1,5 +1,6 @@
 "use client";
 import { Histogram, ShareBars } from "@/components/charts";
+import { ModelSection } from "@/components/ModelSection";
 import { Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { CATEGORICAL } from "@/lib/palette";
@@ -13,6 +14,7 @@ const HIST_SERIES = [
 
 export default function InsightsPage() {
   const insights = useApi(api.insights, []);
+  const model = useApi(api.model, []);
   if (insights.error) return <ErrorBox error={insights.error} />;
   if (!insights.data) return <Loading />;
   const d = insights.data;
@@ -50,6 +52,10 @@ export default function InsightsPage() {
       <Card className="mt-4" title="Bezirke (reguläre Wohnungen)" note={note}>
         <ShareBars rows={d.bezirk} />
       </Card>
+      {model.data && <ModelSection report={model.data} />}
+      {model.error && (
+        <p className="mt-6 text-sm text-muted">Modellbericht fehlt – <code>make model</code> ausführen.</p>
+      )}
     </>
   );
 }

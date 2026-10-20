@@ -235,3 +235,65 @@ export function Histogram({ edges, series, marks }: {
     </div>
   );
 }
+
+/** Horizontal bars for one non-negative measure (e.g. mean |SHAP|). */
+export function ValueBars({ rows, format, color = CATEGORICAL[0] }: {
+  rows: { key: string; label: string; value: number }[];
+  format: (v: number) => string;
+  color?: string;
+}) {
+  const max = Math.max(...rows.map((r) => r.value), 1e-9);
+  return (
+    <div className="space-y-1.5">
+      {rows.map((r) => (
+        <div key={r.key} className="grid grid-cols-[minmax(0,10rem)_1fr_3.5rem] items-center gap-3 text-sm">
+          <div className="truncate" title={r.label}>{r.label}</div>
+          <div className="h-3.5 rounded-r bg-subtle">
+            <div className="h-full rounded-r" style={{ width: `${(r.value / max) * 100}%`, background: color }} />
+          </div>
+          <div className="tabular text-right text-xs">{format(r.value)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Diverging bars around zero: effect of each group on the rent ratio (SHAP, ratio points). */
+export function EffectBars({ groups, range }: {
+  groups: { group: string; mean_shap: number; n: number }[];
+  range: number;
+}) {
+  const t = useTip();
+  const [up, down] = [CATEGORICAL[1], CATEGORICAL[0]];
+  return (
+    <div ref={t.ref} className="relative space-y-1" onMouseLeave={t.hide}>
+      {groups.map((g) => {
+        const width = `${(Math.abs(g.mean_shap) / range) * 50}%`;
+        return (
+          <div
+            key={g.group}
+            className="grid grid-cols-[minmax(0,8.5rem)_1fr] items-center gap-2 text-xs"
+            onMouseMove={(e) =>
+              t.show(e, (
+                <>
+                  <strong>{g.group}</strong>: {g.mean_shap >= 0 ? "+" : ""}
+                  {num(g.mean_shap, 2)} Verhältnispunkte · {num(g.n)} Wohnungen
+                </>
+              ))
+            }
+          >
+            <div className="truncate text-muted" title={g.group}>{g.group}</div>
+            <div className="relative h-3">
+              <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
+              <div
+                className={g.mean_shap >= 0 ? "absolute inset-y-0 left-1/2 rounded-r" : "absolute inset-y-0 right-1/2 rounded-l"}
+                style={{ width, background: g.mean_shap >= 0 ? up : down }}
+              />
+            </div>
+          </div>
+        );
+      })}
+      {t.node}
+    </div>
+  );
+}

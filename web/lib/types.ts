@@ -155,3 +155,11 @@ export interface CheckResult {
   excess_min: number | null;
   rent_per_m2: number;
 }
+
+export interface ModelReport {
+  n: number;
+  target: string;
+  cv: { cv: string; model: string; r2: number; mae: number; n: number }[];
+  importance: { feature: string; label: string; mean_abs_shap: number }[];
+  effects: { feature: string; label: string; groups: { group: string; mean_shap: number; n: number }[] }[];
+}
