@@ -178,3 +178,36 @@ export interface RentHistory {
   yearly: { year: string; n: number; p25: number; median: number; p75: number }[];
   bezirke: { bezirk: string; then: number; now: number; n_then: number; n_now: number; change: number }[];
 }
+
+export interface SurvivalGroup {
+  key: string;
+  label: string;
+  n: number;
+  offline: number;
+  median_days: number | null;
+  curve: { day: number; survival: number }[];
+}
+
+export interface TimeOnMarket {
+  snapshot: string;
+  offline_after_hours: number;
+  min_events: number;
+  n: number;
+  offline: number;
+  by_class: SurvivalGroup[];
+  by_category: SurvivalGroup[];
+}
+
+interface ChangeSummary {
+  n: number;
+  median_change: number | null;
+  median_old: number | null;
+  median_new: number | null;
+}
+
+export interface MietspiegelChange {
+  editions: [number, number];
+  overall: ChangeSummary;
+  by_wohnlage: Record<string, ChangeSummary>;
+  by_period: Record<string, ChangeSummary>;
+}

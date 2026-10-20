@@ -125,3 +125,17 @@ def test_history_report(client: TestClient) -> None:
     assert client.get("/api/history").status_code == 404
     path.write_text('{"yearly": [], "bezirke": []}')
     assert client.get("/api/history").json() == {"yearly": [], "bezirke": []}
+
+
+@pytest.mark.parametrize(
+    ("url", "filename"),
+    [
+        ("/api/time-on-market", "time_on_market.json"),
+        ("/api/mietspiegel-change", "mietspiegel_change.json"),
+    ],
+)
+def test_analysis_reports(client: TestClient, url: str, filename: str) -> None:
+    path = api.store.settings.paths.resolve("processed") / filename
+    assert client.get(url).status_code == 404
+    path.write_text('{"ok": true}')
+    assert client.get(url).json() == {"ok": True}

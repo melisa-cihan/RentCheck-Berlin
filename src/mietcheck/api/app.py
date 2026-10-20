@@ -339,13 +339,25 @@ def _report(filename: str, command: str) -> dict[str, Any]:
 @app.get("/api/model")
 def get_model() -> dict[str, Any]:
     """Hedonic model report (``mietcheck model``): spatial CV, SHAP importance, effects."""
-    return _report("model.json", "model")
+    return _report("model.json", "analyse")
+
+
+@app.get("/api/time-on-market")
+def get_time_on_market() -> dict[str, Any]:
+    """Kaplan-Meier time on market per class and category (``mietcheck analyse``)."""
+    return _report("time_on_market.json", "analyse")
+
+
+@app.get("/api/mietspiegel-change")
+def get_mietspiegel_change() -> dict[str, Any]:
+    """Change of the comparative rent from the Mietspiegel 2024 to 2026 (``mietcheck analyse``)."""
+    return _report("mietspiegel_change.json", "analyse")
 
 
 @app.get("/api/history")
 def get_history() -> dict[str, Any]:
     """Asking rents 2011-2016 against today (``mietcheck history``)."""
-    return _report("rent_history.json", "history")
+    return _report("rent_history.json", "analyse")
 
 
 @app.get("/api/features")
