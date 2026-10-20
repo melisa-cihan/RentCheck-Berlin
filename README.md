@@ -27,6 +27,7 @@ applies it to the live rental market.
 | Furnished flats | 93 % likely over, median 1.79× – the furniture loophole |
 | State-owned landlords (inberlinwohnen) | 29 % likely over vs 74 % commercial, 73 % private |
 | Asking rents ImmoScout, median per m² | 8.93 € (2015) → 20.09 € (2026), +125 %, every district > +100 % |
+| Mietspiegel 2024 → 2026, same flats | comparative rent +8.2 % (7.91 → 8.28 €/m²) – asking rents are 2.4× the comparative rent |
 | What drives the overshoot (spatial CV, SHAP) | first occupancy, construction year, centrality, fitted kitchen |
 
 "Likely over" is not "illegal": exemptions such as the previous rent or a comprehensive
@@ -142,7 +143,7 @@ advice service. Full discussion: [docs/legal_ethics.md](docs/legal_ethics.md).
 ## Future work / thesis directions
 
 - Longitudinal analysis over months: time on market and price cuts of overpriced flats.
-- Mietspiegel editions 2017–2024 (PDFs downloaded, grid parser pending) for the change 2024 → 2026.
+- Mietspiegel editions 2017–2023 (PDFs downloaded; 2024 and 2026 are parsed) for a longer series.
 - The introduction of the Mietpreisbremse in June 2015 is inside the historic data (before/after).
 - Other cities with a qualified Mietspiegel (Munich, Hamburg) – the edition is configuration.
 - Causal effect of Milieuschutz areas; better placement within the span with ML; link to a

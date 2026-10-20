@@ -228,7 +228,17 @@ rent: **8.93 €/m² (2015) → 20.09 €/m² (2026), +125 %**, every district a
 (Marzahn-Hellersdorf +165 %). Around June 2015 the monthly medians stay at ~9 €/m² – no visible
 effect of the Mietpreisbremse on asking rents, but the monthly samples are too noisy to claim one.
 
-### 6.4 Time on market (from mid-November)
+### 6.4 Mietspiegel 2024 → 2026
+
+We parsed the Mietspiegel 2024 with the same parser (163 cells, spot-checked against the printed
+table) and placed every assessed flat in both editions (same Wohnlage, region, construction
+years, size; only flats with exactly one cell in each table and built before 2023, because the
+2024 table ends with "2016 bis 2022"). **The comparative rent of the same flats rose by +8.2 %**
+(median 7.91 → 8.28 €/m², 925 flats), similar in every Wohnlage (+7.3 % to +8.7 %). Asking
+rents (median 20.09 €/m²) are about 2.4 times the comparative rent: the Mietspiegel follows the
+existing tenancies, asking rents run far ahead.
+
+### 6.5 Time on market (from mid-November)
 
 Do overpriced flats stay online longer? Time from first to last sighting, a flat counts as
 offline after 12 h without a sighting, flats online at the start of collection are excluded
@@ -278,7 +288,6 @@ for magnitudes, dark mode with its own colour steps.
 
 ## 10. Next steps
 
-- Mietspiegel 2024 for the 2024 → 2026 comparison (parser in progress).
 - Time on market and price cuts once several weeks are collected.
 - Data freeze in early January; final numbers and slides from the frozen data.
 - Thesis directions: months of longitudinal data, other cities, Milieuschutz, better placement

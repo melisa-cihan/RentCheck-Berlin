@@ -116,7 +116,20 @@ rents; the archive captured search pages irregularly (more listings in some year
 2015) the monthly medians stay at about 9 €/m² with no visible break; the monthly samples depend
 on which pages the archive captured, so we do not read an effect into them.
 
-## 6. Known limitations
+## 6. Mietspiegel 2024 → 2026 and time on market
+
+`analysis/mietspiegel_change.py`: every assessed regular flat (built before 2023, exactly one
+cell in each edition) is placed in the Mietspiegel 2024 and 2026; the cell means are compared.
+Result: +8.2 % median change (7.91 → 8.28 €/m², 925 flats).
+
+`analysis/time_on_market.py`: days from first to last sighting; offline after 12 h without a
+sighting (two full sweeps); listings online at the start of collection are excluded; Kaplan-Meier
+estimate per class with right-censoring for flats still online. Medians are reported once a
+group has at least 30 flats off the market.
+
+Both run in the cluster CronJob `mietcheck-analysis` every 3 hours.
+
+## 7. Known limitations
 
 - Listings ≠ concluded leases; expensive flats may stay online longer (selection bias).
 - Exemptions (previous rent, modernisation) are not observable; *comprehensive modernisation*

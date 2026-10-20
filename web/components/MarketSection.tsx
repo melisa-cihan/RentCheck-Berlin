@@ -11,7 +11,7 @@ const WOHNLAGE_LABEL: Record<string, string> = { einfach: "einfache Lage", mitte
 export function TimeOnMarketCard({ data }: { data: TimeOnMarket }) {
   const groups = data.by_class;
   const days = Math.max(1, ...groups.flatMap((g) => g.curve.map((p) => p.day)));
-  const W = 460, H = 220, pad = { l: 34, r: 10, t: 10, b: 26 };
+  const W = 460, H = 220, pad = { l: 44, r: 10, t: 10, b: 26 };
   const x = (d: number) => pad.l + (d / days) * (W - pad.l - pad.r);
   const y = (s: number) => pad.t + (1 - s) * (H - pad.t - pad.b);
   const ready = groups.some((g) => g.median_days !== null);
@@ -59,9 +59,9 @@ export function TimeOnMarketCard({ data }: { data: TimeOnMarket }) {
 
 export function MietspiegelChangeCard({ data }: { data: MietspiegelChange }) {
   const [old, now] = data.editions;
-  const rows = Object.entries(data.by_wohnlage)
-    .filter(([, s]) => s.median_change !== null)
-    .map(([key, s]) => ({ key, label: WOHNLAGE_LABEL[key] ?? key, value: s.median_change! }));
+  const rows = Object.keys(WOHNLAGE_LABEL)
+    .filter((key) => data.by_wohnlage[key]?.median_change != null)
+    .map((key) => ({ key, label: WOHNLAGE_LABEL[key], value: data.by_wohnlage[key].median_change! }));
   return (
     <Card
       title={`Mietspiegel ${old} → ${now}`}
