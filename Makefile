@@ -8,7 +8,7 @@ lint:
 	$(PY)/ruff check src tests scripts && $(PY)/ruff format --check src tests scripts && $(PY)/mypy src/mietcheck
 
 test:
-	$(PY)/pytest --cov=mietcheck
+	$(PY)/pytest --cov=mietcheck --cov-report=term
 
 probe:
 	$(PY)/python scripts/probe_sources.py --label local

@@ -59,3 +59,11 @@ addopts = "-q"
 [[tool.mypy.overrides]]
 module = ["geopandas.*", "scipy.*", "pdfplumber.*", "shapely.*"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["mietcheck"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

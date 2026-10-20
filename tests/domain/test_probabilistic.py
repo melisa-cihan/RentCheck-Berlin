@@ -58,3 +58,12 @@ def test_probability_over_cap() -> None:
 def test_no_cell_gives_empty(table: MietspiegelTable, hilfe: Orientierungshilfe) -> None:
     query = _query(year_min=1991, year_max=1992, wendewohnung=True, regions={Region.WEST})
     assert simulate_ovm(query, table, hilfe, {}).size == 0
+
+
+def test_single_sample_with_several_candidate_cells(
+    table: MietspiegelTable, hilfe: Orientierungshilfe
+) -> None:
+    # One draw, three Wohnlagen: two candidate cells receive no sample and are skipped.
+    query = _query(wohnlagen=set(Wohnlage))
+    samples = simulate_ovm(query, table, hilfe, {}, n=1)
+    assert samples.shape == (1,) and np.isfinite(samples).all()
