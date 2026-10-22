@@ -21,7 +21,7 @@ spec:
               - matchExpressions:
                   - key: gpu
                     operator: In
-                    values: ["l4", "l40", "a100", "h100", "h200"]
+                    values: ["a100"]  # BHT rule: only A100, V100, P100, K80 may be used
       containers:
         - name: vllm
           image: vllm/vllm-openai:v0.8.5

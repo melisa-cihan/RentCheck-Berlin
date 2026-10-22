@@ -19,8 +19,7 @@ spec:
             nodeSelectorTerms:
               - matchExpressions:
                   - {key: nvidia.com/gpu.memory, operator: Gt, values: ["80000"]}
-                  # vLLM 0.8.5 has no kernels for Blackwell (B200): "no kernel image is available"
-                  - {key: gpu, operator: In, values: ["h100", "h200", "a100"]}
+                  - {key: gpu, operator: In, values: ["a100"]}  # BHT rule: only A100, V100, P100, K80
       containers:
         - name: vllm
           image: vllm/vllm-openai:v0.8.5

@@ -134,3 +134,9 @@ the new code (about 3 minutes).
 
 `make sync` (VPN) copies the newest results into the project's `data/` folder. It is run by
 hand – regularly during the semester and once more at the data freeze before the presentation.
+
+## GPU rule
+
+The BHT cluster only allows A100, V100, P100 and K80 GPUs. All GPU manifests (`llm-extract-job.yml`,
+`llm-nightly-cronjob.yml`, `silver-label-job.yml`) therefore select `gpu In ["a100"]`
+(V100/P100/K80 are too old for the vLLM version; the A100 80 GB runs Qwen2.5-14B and 72B AWQ).
