@@ -37,3 +37,9 @@ data/labels/silver/schema.json
 
 # Local artefacts: logs, temporary files, screenshots, git backup (never committed)
 local/
+
+# RWI-GEO-RED Campus Files (FDZ Ruhr): licence forbids any redistribution - never commit.
+# The download lives outside the repo (../HiDrive); these patterns guard copies inside it.
+HiDrive/
+data/rwi/
+*RWI*GEO*RED*
