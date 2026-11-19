@@ -55,8 +55,10 @@ spec:
           args:
             - |
               set -euo pipefail
-              mkdir -p /srv && cp -r /backup/app/web /srv/web && cd /srv/web
-              rm -rf node_modules .next
+              # copy the sources only: build output on CephFS would make the copy take very long
+              mkdir -p /srv/web && cd /backup/app/web
+              tar cf - --exclude ./node_modules --exclude ./.next . | tar xf - -C /srv/web
+              cd /srv/web
               # npm cache in the container: thousands of small files are slow on CephFS
               npm ci --no-audit --no-fund --cache /tmp/npm-cache
               NEXT_TELEMETRY_DISABLED=1 npm run build
