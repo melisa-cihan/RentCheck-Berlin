@@ -98,9 +98,13 @@ def test_backup_rotation(repo: ListingRepository, settings: CollectorSettings) -
         old = backup_dir / f"mietcheck-{stamp}.db"
         old.touch()
         os.utime(old, (time.time() - 7200, time.time() - 7200))
+        for suffix in ("-shm", "-wal"):
+            (backup_dir / f"{old.name}{suffix}").touch()
     loop = CollectorLoop([], repo, settings)
     loop._backup_if_due()
     backups = sorted(backup_dir.glob("mietcheck-*.db"))
     assert len(backups) == 2 and backups[0].name == "mietcheck-20261002-0000.db"
+    sidecars = sorted(p.name for p in backup_dir.glob("mietcheck-*.db-*"))
+    assert sidecars == ["mietcheck-20261002-0000.db-shm", "mietcheck-20261002-0000.db-wal"]
     loop._backup_if_due()  # newest backup is fresh -> nothing happens
     assert len(sorted(backup_dir.glob("mietcheck-*.db"))) == 2

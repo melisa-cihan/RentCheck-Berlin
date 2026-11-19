@@ -114,6 +114,12 @@ class CollectorLoop:
         self._repo.backup_to(target)
         for old in sorted(backup_dir.glob("mietcheck-*.db"))[: -self._settings.backup_keep]:
             old.unlink()
+        # Readers open backups in WAL mode and leave -shm/-wal files behind; drop the ones whose
+        # database is gone (also cleans up orphans from before this rule).
+        for sidecar in backup_dir.glob("mietcheck-*.db-*"):
+            database = sidecar.with_name(sidecar.name.rsplit("-", 1)[0])
+            if sidecar.name.endswith(("-shm", "-wal")) and not database.exists():
+                sidecar.unlink(missing_ok=True)
         log.info("backup.done", target=str(target))
 
     def write_status(self) -> dict[str, Any]:
