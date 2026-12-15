@@ -36,6 +36,7 @@ TEXT = {
     "WG-Zimmer": "Room in a shared flat",
     "keine Nettokaltmiete": "No net cold rent",
     "keine Wohnfläche": "No floor area",
+    "nicht in Berlin": "Not in Berlin",
     # explorer column groups
     "Miete": "Rent",
     "Kosten": "Costs",

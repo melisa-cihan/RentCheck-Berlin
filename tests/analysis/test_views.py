@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -57,6 +58,16 @@ def test_derived_columns(frame: pd.DataFrame) -> None:
     assert row["ratio_p50"] == 2.5
     assert row["excess_p50"] == pytest.approx(1200 - 1.1 * 8 * 60)
     assert row["bzr_id"] == "011001"
+
+
+def test_manual_exclusion(tmp_path: Path) -> None:
+    raw = _frame()
+    raw["exclusion_reason"] = None
+    raw.loc[0, ["portal", "listing_id"]] = ["kleinanzeigen", "3563654793"]
+    raw.to_parquet(tmp_path / "x.parquet")
+    frame = load_listings(tmp_path / "x.parquet")
+    assert frame.loc[0, "exclusion_reason"] == "not in Berlin"
+    assert list(assessed(frame)["listing_id"]) == ["3"]
 
 
 def test_assessed_keeps_canonical_with_estimate(frame: pd.DataFrame) -> None:

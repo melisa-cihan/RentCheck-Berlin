@@ -39,6 +39,7 @@ def test_get_endpoints(client: TestClient, url: str) -> None:
 def test_summary_counts(client: TestClient) -> None:
     summary = client.get("/api/summary").json()
     assert summary["listings"] == 4 and summary["assessed_regular"] == 2
+    assert {len(v) for v in summary["ratio_quantiles"].values()} <= {0, 100}
     assert summary["excluded"] == {"Flat swap": 1}
     assert summary["collection"] is None  # no collection.json in the fixture
     regular = next(c for c in summary["categories"] if c["key"] == "regular")

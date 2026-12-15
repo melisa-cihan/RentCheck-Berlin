@@ -15,6 +15,7 @@ COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude .git \
   --exclude ./data/raw --exclude ./data/interim --exclude ./data/processed \
   --exclude ./data/snapshots --exclude ./data/historic --exclude ./data/backup \
   --exclude ./web/node_modules --exclude ./web/.next \
+  --exclude ./web-v2/node_modules --exclude ./web-v2/.next --exclude ./local \
   --exclude '__pycache__' --exclude '*.egg-info' . |
   kubectl exec -i "$POD" -c collector -- sh -c \
     "mkdir -p /data/app $SHARED && tee /tmp/code.tgz | tar xzf - -C /data/app &&
