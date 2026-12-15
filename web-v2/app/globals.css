@@ -42,8 +42,8 @@
   --surface: 238 245 241;
   --subtle: 220 232 226;
   --border: 206 221 214;
-  --ink: 10 30 28;
-  --muted: 76 98 92;
+  --ink: 6 22 20;
+  --muted: 40 62 56;
   --unclear: 113 130 123;
   --ok: 24 84 74;
   --cat-1: 24 84 74;
@@ -224,9 +224,11 @@
   color: rgb(var(--panel-ink));
 }
 
+[data-palette="forest"] .lead,
 [data-palette="gold"] .lead {
   color: rgb(var(--deep));
 }
+[data-palette="forest"]:not(.dark) body,
 [data-palette="gold"]:not(.dark) body {
   font-weight: 450;
 }
