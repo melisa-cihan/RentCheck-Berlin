@@ -109,6 +109,54 @@ exemption. **Validated against the official online query: 24/24 cells identical.
 that the online query ignores the period restrictions printed in the brochure (both modes are
 implemented, `docs/validation.md`).
 
+### 3.5 The law and the rule for new buildings
+
+**The law.** The Mietpreisbremse ("rent brake", §§ 556d ff. BGB) limits the rent when a flat gets a
+new tenant: at most 10 % above the local comparative rent (ortsübliche Vergleichsmiete).
+
+**Two dates that are easy to confuse:**
+
+| Date | What it is about | Meaning |
+|---|---|---|
+| June 2015 | the **contract** | the law applies in Berlin to contracts signed since then |
+| 1 October 2014 | the **building** | flats first used and rented out after this day are exempt (§ 556f BGB) |
+
+Both conditions must hold: a contract since June 2015 **and** a flat first used before the cut-off.
+
+| Flat, rented out today | Does the limit apply? |
+|---|---|
+| built 1910 | yes |
+| built 2005 | yes |
+| built 2014 | depends on the day of first use |
+| built 2020 | no, exempt |
+
+**Why the law makes this exception.** A limit on new buildings could discourage investors from
+building, and Berlin needs more flats.
+
+**Not the Mietendeckel.** The Mietendeckel was a separate Berlin law of 2020 with fixed rent
+limits. The Federal Constitutional Court struck it down in April 2021. This project does not use
+it. In English we write *rent brake* for the Mietpreisbremse, because *rent cap* usually means the
+Mietendeckel.
+
+**What we did** (`domain/legal.py`):
+
+| Construction year in the listing | Rule | Used in the statistics? |
+|---|---|---|
+| up to 2013 | limit applies | yes |
+| 2014 | unclear: listings give the year, not the day of first use | no |
+| 2015 or later | exempt | no |
+| unknown, could be a new building | unclear | no |
+
+**Why.** For an exempt flat an expensive rent is not a violation of the Mietpreisbremse. Counting
+it as "over the limit" would make the result look worse than it is. If the year is missing or
+ambiguous we do not guess. Where the text allows it, the construction period is narrowed down
+("Altbau", for example), so such a flat can still be assessed.
+
+**Effect** (data as of 19 Nov 2026, 26,436 listings): 5,730 listings are exempt, and another 5,325
+are left out only because the construction year is unknown or 2014. 6,208 listings (6,048 flats
+after removing duplicates) are assessed. The shares therefore describe flats that are known to fall
+under the law, not all flats on the market.
+
 ---
 
 ## 4. Reading the listing text (LLM)
