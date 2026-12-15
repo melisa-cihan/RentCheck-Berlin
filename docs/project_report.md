@@ -1,4 +1,4 @@
-# MietCheck Berlin – what we built and why
+# RentCheck Berlin – what we built and why
 
 A walk through every part of the project: what it does, why it was done this way and which
 alternatives were rejected. Numbers are from 20 Oct 2026 and change as collection continues
@@ -98,7 +98,7 @@ all Wohnlagen of the street (wider interval) instead of guessing.
 Furnished and temporary are **independent flags**, giving four groups. Legally they differ:
 a furniture surcharge is allowed if reasonable; a lease for temporary use can fall outside the
 Mietpreisbremse entirely (§ 549 (2) BGB). The headline result uses regular flats only; the other
-groups are reported as loophole findings (93 % of furnished flats likely over the cap).
+groups are reported as loophole findings (93 % of furnished flats likely over the limit).
 
 ### 3.4 The Mietspiegel engine
 
@@ -147,18 +147,18 @@ A listing states 0–15 of the ~90 features. Pretending to know the rest would b
 report two results:
 
 1. **Strict interval (proof).** Every unknown is set to its landlord-friendliest and
-   tenant-friendliest value. If the asking rent is above the cap even in the landlord's best
+   tenant-friendliest value. If the asking rent is above the limit even in the landlord's best
    case, it is *definitely over* (848 regular flats). Drawback: the interval is wide
    (median 5.5 €/m²), because rare negative features can never be ruled out.
 2. **Monte-Carlo estimate (realistic).** Every unknown feature is drawn 1,000 times with its
    frequency in listings that the LLM read (*prior*); an unclear cell is drawn among its
-   candidates. Result: the probability that the rent exceeds the cap. *Likely over* = P ≥ 90 %.
+   candidates. Result: the probability that the rent exceeds the limit. *Likely over* = P ≥ 90 %.
    The priors are deliberately **conservative**: positive features are advertised more often
    than they exist, negative ones are rarely written down – both push the comparative rent up,
    i.e. in the landlord's favour.
 
-**Result:** 72 % of 1,194 regular flats likely over the cap; median 1.41× the comparative rent,
-409 € per month above the cap.
+**Result:** 72 % of 1,194 regular flats likely over the limit; median 1.41× the comparative rent,
+409 € per month above the limit.
 
 ---
 

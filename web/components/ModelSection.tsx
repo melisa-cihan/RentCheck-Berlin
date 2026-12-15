@@ -7,7 +7,7 @@ import { num } from "@/lib/format";
 import { CATEGORICAL } from "@/lib/palette";
 import type { ModelReport } from "@/lib/types";
 
-const SCHEMES = ["räumlich (Bezirk)", "zufällig"];
+const SCHEMES = ["spatial (district)", "random"];
 
 export function ModelSection({ report }: { report: ModelReport }) {
   const models = Array.from(new Set(report.cv.map((r) => r.model)));
@@ -17,27 +17,27 @@ export function ModelSection({ report }: { report: ModelReport }) {
     .reduce((a, b) => (b.r2 > a.r2 ? b : a));
   const range = Math.max(...report.effects.flatMap((e) => e.groups.map((g) => Math.abs(g.mean_shap))), 0.01);
   const [a, b, c] = report.importance.map((r) => r.label);
-  const drivers = `${a}, ${b} und ${c}`;
+  const drivers = `${a}, ${b.toLowerCase()} and ${c.toLowerCase()}`;
   return (
     <section>
-      <SectionTitle id="warum" title={`${drivers} hängen am stärksten mit der Überschreitung zusammen`}>
-        Modell für das Verhältnis von Angebotsmiete zu Vergleichsmiete bei {num(report.n)} regulären Wohnungen. Was der Mietspiegel schon
-        berücksichtigt (Wohnlage, Baualter, Größe), steckt bereits im Nenner – das Modell erklärt die Überschreitung{" "}
-        <em>darüber hinaus</em>.
+      <SectionTitle id="why" title={`${drivers} are most strongly linked to overpricing`}>
+        Model of the ratio of asking rent to comparative rent for {num(report.n)} regular flats. What the Mietspiegel already
+        prices in (location class, building age, size) is part of the comparative rent, so the model explains the excess{" "}
+        <em>beyond</em> it.
       </SectionTitle>
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card
           className="lg:col-span-2"
-          title="Modellvergleich"
-          note="R² auf Bezirken, die das Modell nie gesehen hat (räumliche Kreuzvalidierung), und zum Vergleich auf zufälligen Teilmengen."
+          title="Model comparison"
+          note="R² on districts the model has never seen (spatial cross-validation) and, for comparison, on random subsets."
         >
           <table className="tabular w-full text-[15px]">
             <thead className="text-left text-[13px] text-muted">
               <tr>
-                <th className="py-1 font-medium">Modell</th>
-                <th className="py-1 text-right font-medium">R² räumlich</th>
+                <th className="py-1 font-medium">Model</th>
+                <th className="py-1 text-right font-medium">R² spatial</th>
                 <th className="py-1 text-right font-medium">MAE</th>
-                <th className="py-1 text-right font-medium">R² zufällig</th>
+                <th className="py-1 text-right font-medium">R² random</th>
               </tr>
             </thead>
             <tbody>
@@ -52,18 +52,18 @@ export function ModelSection({ report }: { report: ModelReport }) {
             </tbody>
           </table>
           <p className="mt-5 text-sm text-muted">
-            Zufällige Teilmengen überschätzen die Güte, weil benachbarte Wohnungen in Training und Test landen. Gradient
-            Boosting erklärt auch auf unbekannten Bezirken mehr als das lineare Modell.
+            Random subsets overstate the quality because neighbouring flats end up in both training and test data. Gradient
+            boosting also explains more than the linear model on unseen districts.
           </p>
         </Card>
-        <Card className="lg:col-span-3" title="Wichtigste Einflussgrößen" note="Mittlerer Betrag des SHAP-Werts: wie stark ein Merkmal die Vorhersage im Schnitt verschiebt (Verhältnispunkte).">
+        <Card className="lg:col-span-3" title="Most important factors" note="Mean absolute SHAP value: how far a feature moves the prediction on average (ratio points).">
           <ValueBars
             rows={report.importance.slice(0, 10).map((r) => ({ key: r.feature, label: r.label, value: r.mean_abs_shap }))}
             format={(v) => num(v, 3)}
           />
         </Card>
       </div>
-      <Card className="mt-4" title="Richtung der Effekte" note="Mittlerer SHAP-Wert je Gruppe: rechts = erhöht das Verhältnis Miete/Vergleichsmiete, links = senkt es.">
+      <Card className="mt-4" title="Direction of the effects" note="Mean SHAP value per group: right = raises the ratio of rent to comparative rent, left = lowers it.">
         <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
           {report.effects.map((e) => (
             <div key={e.feature}>
@@ -75,8 +75,8 @@ export function ModelSection({ report }: { report: ModelReport }) {
         <div className="mt-4">
           <Legend
             items={[
-              { label: "erhöht die Überschreitung", color: CATEGORICAL[1] },
-              { label: "senkt die Überschreitung", color: CATEGORICAL[0] },
+              { label: "raises the ratio", color: CATEGORICAL[1] },
+              { label: "lowers the ratio", color: CATEGORICAL[0] },
             ]}
           />
         </div>

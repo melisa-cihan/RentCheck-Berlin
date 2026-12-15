@@ -17,7 +17,7 @@ import { useApi } from "@/lib/useApi";
 
 const LIST_KEYS = ["portal", "category", "status", "bezirk"] as const;
 const RANGE_KEYS = ["area_min", "area_max", "rooms_min", "rooms_max"] as const;
-const ALL = "Alle Spalten";
+const ALL = "All columns";
 const PAGE_SIZES = [25, 50, 100];
 
 export default function ExplorerPage() {
@@ -89,14 +89,14 @@ function ExplorerView({ meta }: { meta: Meta }) {
   return (
     <>
       <PageHeader
-        title="Jede Wohnung einzeln nachsehen"
-        lead="Alle bewerteten Wohnungen, jede nur einmal. Anklicken zeigt, wie die Einordnung zustande kommt."
+        title="Look up every single flat"
+        lead="All assessed flats, each listed once. Click one to see how its assessment came about."
       >
         <a
           href={`/api/listings.csv${queryString({ ...filters, sort, order })}`}
           className="inline-flex h-12 items-center gap-2 rounded-lg border border-border px-5 font-medium hover:border-ink"
         >
-          <Download size={18} /> Als CSV laden
+          <Download size={18} /> Download CSV
         </a>
       </PageHeader>
 
@@ -104,15 +104,15 @@ function ExplorerView({ meta }: { meta: Meta }) {
 
       <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <h2 className="tabular text-3xl font-semibold tracking-tight">{num(total)} Wohnungen</h2>
+          <h2 className="tabular text-3xl font-semibold tracking-tight">{num(total)} flats</h2>
         </div>
         <Segmented
-          label="Ansicht"
+          label="View"
           value={view}
           onChange={(v) => url.set({ view: v }, false)}
           options={[
-            { key: "table", label: <><Table2 size={14} /> Tabelle</> },
-            { key: "cards", label: <><LayoutGrid size={14} /> Karten</> },
+            { key: "table", label: <><Table2 size={14} /> Table</> },
+            { key: "cards", label: <><LayoutGrid size={14} /> Cards</> },
           ]}
         />
       </div>
@@ -140,8 +140,8 @@ function ExplorerView({ meta }: { meta: Meta }) {
       )}
 
       {view === "table" && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Spaltengruppe">
-          <span className="mr-1 text-[15px] font-medium">Spalten</span>
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Column group">
+          <span className="mr-1 text-[15px] font-medium">Columns</span>
           {[...Object.keys(meta.groups), ALL].map((g) => (
             <button
               key={g}
@@ -166,7 +166,7 @@ function ExplorerView({ meta }: { meta: Meta }) {
         <div className={clsx("transition-opacity", result.loading && "opacity-50")}>
           {result.data.rows.length === 0 ? (
             <p className="rounded-2xl bg-surface p-12 text-center text-base text-muted">
-              Keine Wohnungen für diese Filter.
+              No flats match these filters.
             </p>
           ) : view === "table" ? (
             <ListingTable rows={result.data.rows} columns={columns} meta={meta} sort={sort} order={order} onSort={onSort} onOpen={setOpen} />
@@ -178,7 +178,7 @@ function ExplorerView({ meta }: { meta: Meta }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <label className="flex items-center gap-2 text-muted">
-          pro Seite
+          per page
           <select
             value={size}
             onChange={(e) => url.set({ size: e.target.value })}
@@ -195,17 +195,17 @@ function ExplorerView({ meta }: { meta: Meta }) {
             disabled={page <= 1}
             onClick={() => url.set({ page: page - 1 }, false)}
             className="grid h-11 w-11 place-items-center rounded-full bg-surface hover:bg-subtle disabled:opacity-40"
-            aria-label="vorige Seite"
+            aria-label="previous page"
           >
             <ChevronLeft size={16} />
           </button>
-          <span className="tabular">Seite {page} von {pages}</span>
+          <span className="tabular">Page {page} of {pages}</span>
           <button
             type="button"
             disabled={page >= pages}
             onClick={() => url.set({ page: page + 1 }, false)}
             className="grid h-11 w-11 place-items-center rounded-full bg-surface hover:bg-subtle disabled:opacity-40"
-            aria-label="nächste Seite"
+            aria-label="next page"
           >
             <ChevronRight size={16} />
           </button>
@@ -233,13 +233,13 @@ function Filters({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrlState
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Straße, PLZ, Ortsteil oder Titel"
-            aria-label="Suche"
+            placeholder="Street, postcode, quarter or title"
+            aria-label="Search"
             className="input !pl-10"
           />
         </label>
-        <Range label="Fläche m²" min="area_min" max="area_max" url={url} />
-        <Range label="Zimmer" min="rooms_min" max="rooms_max" url={url} step={0.5} />
+        <Range label="Area m²" min="area_min" max="area_max" url={url} />
+        <Range label="Rooms" min="rooms_min" max="rooms_max" url={url} step={0.5} />
         {active && (
           <button
             type="button"
@@ -249,13 +249,13 @@ function Filters({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrlState
             }}
             className="h-11 px-2 text-[15px] font-medium text-ink hover:underline"
           >
-            Filter zurücksetzen
+            Reset filters
           </button>
         )}
       </div>
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-        <Chips label="Einordnung" options={meta.status} value={url.getAll("status")} onChange={(v) => url.set({ status: v })} />
-        <Chips label="Kategorie" options={meta.categories} value={url.getAll("category")} onChange={(v) => url.set({ category: v })} />
+        <Chips label="Class" options={meta.status} value={url.getAll("status")} onChange={(v) => url.set({ status: v })} />
+        <Chips label="Category" options={meta.categories} value={url.getAll("category")} onChange={(v) => url.set({ category: v })} />
         <Chips label="Portal" options={meta.portals} value={url.getAll("portal")} onChange={(v) => url.set({ portal: v })} />
         <BezirkSelect meta={meta} url={url} />
       </div>
@@ -283,7 +283,7 @@ function Range({ label, min, max, url, step = 1 }: {
   return (
     <div className="flex items-center gap-1.5 text-sm">
       <span className="mr-1 font-medium">{label}</span>
-      {input(min, "von")}–{input(max, "bis")}
+      {input(min, "from")}–{input(max, "to")}
     </div>
   );
 }
@@ -292,13 +292,13 @@ function BezirkSelect({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrl
   const chosen = url.getAll("bezirk");
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium">Bezirk</span>
+      <span className="mb-1.5 block text-sm font-medium">District</span>
       <select
         value=""
         onChange={(e) => e.target.value && url.set({ bezirk: [...chosen, e.target.value] })}
         className="input"
       >
-        <option value="">{chosen.length ? "weiteren Bezirk hinzufügen …" : "alle Bezirke"}</option>
+        <option value="">{chosen.length ? "add another district …" : "all districts"}</option>
         {meta.bezirke.filter((b) => !chosen.includes(b)).map((b) => (
           <option key={b}>{b}</option>
         ))}
@@ -311,7 +311,7 @@ function BezirkSelect({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrl
               type="button"
               onClick={() => url.set({ bezirk: chosen.filter((x) => x !== b) })}
               className="min-h-9 rounded-lg bg-ink px-3.5 text-sm font-medium text-bg hover:opacity-85"
-              aria-label={`${b} entfernen`}
+              aria-label={`Remove ${b}`}
             >
               {b} ×
             </button>

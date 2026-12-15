@@ -13,13 +13,13 @@ import { useApi } from "@/lib/useApi";
 
 const ChoroplethMap = dynamic(() => import("@/components/ChoroplethMap"), {
   ssr: false,
-  loading: () => <Loading label="Lade Karte …" />,
+  loading: () => <Loading label="Loading map …" />,
 });
 
 type Level = "bezirk" | "bezirksregion";
 const MEASURES: { key: Measure; label: string }[] = [
-  { key: "share", label: "Anteil über Grenze" },
-  { key: "ratio", label: "Median Miete / Vergleichsmiete" },
+  { key: "share", label: "Share over the limit" },
+  { key: "ratio", label: "Median rent / comparative rent" },
 ];
 
 export default function MapPage() {
@@ -47,28 +47,28 @@ export default function MapPage() {
   const range = useMemo(() => domain(ranked.map((p) => p[measure] as number)), [ranked, measure]);
   const [lo, hi] = range;
   const top = [...ranked].sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0];
-  const headline = top ? `${top.name} hat den höchsten Anteil: ${pct(top.share)}` : "Wo liegt Berlin über der Grenze?";
+  const headline = top ? `${top.name} has the highest share: ${pct(top.share)}` : "Where is Berlin over the limit?";
   const show = (p: { share: number | null; ratio: number | null }) => (measure === "share" ? pct(p.share) : `${num(p.ratio, 2)}×`);
   const fill = (value: number | null) => (value === null ? 0 : Math.max(4, ((value - lo) / (hi - lo)) * 100));
 
   return (
     <>
-      <PageHeader title={headline} lead="Anteil der Wohnungen, die wahrscheinlich über der Mietpreisbremse liegen. Gebiet anklicken für Details." />
+      <PageHeader title={headline} lead="Share of flats likely over the legal limit (Mietpreisbremse). Click an area for details." />
       <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4">
         <Segmented
-          label="Ebene"
+          label="Level"
           value={level}
           onChange={(v) => {
             setLevel(v);
             setSelected(null);
           }}
           options={[
-            { key: "bezirk", label: "Bezirke (12)" },
-            { key: "bezirksregion", label: "Bezirksregionen (143)" },
+            { key: "bezirk", label: "Districts (12)" },
+            { key: "bezirksregion", label: "District regions (143)" },
           ]}
         />
-        <Segmented label="Kennzahl" value={measure} onChange={setMeasure} options={MEASURES} />
-        {meta.data && <Chips label="Kategorie" options={meta.data.categories} value={category} onChange={setCategory} />}
+        <Segmented label="Measure" value={measure} onChange={setMeasure} options={MEASURES} />
+        {meta.data && <Chips label="Category" options={meta.data.categories} value={category} onChange={setCategory} />}
       </div>
 
       {map.error && <ErrorBox error={map.error} />}
@@ -77,7 +77,7 @@ export default function MapPage() {
           {map.data ? (
             <ChoroplethMap data={map.data} measure={measure} range={range} selected={selected} onSelect={setSelected} />
           ) : (
-            <Loading label="Lade Karte …" />
+            <Loading label="Loading map …" />
           )}
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <span className="font-semibold">{MEASURES.find((m) => m.key === measure)?.label}</span>
@@ -91,8 +91,8 @@ export default function MapPage() {
               {measure === "share" ? pct(hi) : `${num(hi, 1)}×`}
             </span>
             <span className="flex items-center gap-2 text-muted">
-              <span className="h-3.5 w-3.5 rounded" style={{ background: NO_DATA }} aria-hidden /> weniger als{" "}
-              {map.data?.min_flats ?? 8} Wohnungen
+              <span className="h-3.5 w-3.5 rounded" style={{ background: NO_DATA }} aria-hidden /> fewer than{" "}
+              {map.data?.min_flats ?? 8} flats
             </span>
           </div>
         </div>
@@ -102,13 +102,12 @@ export default function MapPage() {
             <div className="rounded-2xl bg-ink p-6 text-bg">
               <h2 className="text-2xl font-semibold tracking-tight">{area.name}</h2>
               {area.share === null ? (
-                <p className="mt-2">Zu wenige Daten ({area.n} Wohnungen).</p>
+                <p className="mt-2">Not enough data ({area.n} flats).</p>
               ) : (
                 <>
                   <div className="tabular mt-3 text-6xl font-semibold tracking-tight leading-none">{pct(area.share)}</div>
                   <p className="mt-2 text-[15px]">
-                    wahrscheinlich über der Grenze. Mittlere Wohnung: {num(area.ratio, 2)}× Vergleichsmiete ({num(area.n)}{" "}
-                    Wohnungen).
+                    likely over the limit. Median flat: {num(area.ratio, 2)}× the comparative rent ({num(area.n)} flats).
                   </p>
                 </>
               )}
@@ -117,12 +116,12 @@ export default function MapPage() {
                   href={`/explorer?bezirk=${encodeURIComponent(area.name)}${category.map((c) => `&category=${c}`).join("")}`}
                   className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-bg px-5 font-medium text-ink hover:opacity-85"
                 >
-                  Wohnungen ansehen <ArrowRight size={17} />
+                  View flats <ArrowRight size={17} />
                 </Link>
               )}
             </div>
           )}
-          <Card title="Rangfolge" note={`${covered} von ${total} Gebieten mit mindestens ${map.data?.min_flats ?? 8} bewertbaren Wohnungen.`}>
+          <Card title="Ranking" note={`${covered} of ${total} areas with at least ${map.data?.min_flats ?? 8} assessable flats.`}>
             <ol className="-mx-2 max-h-[30rem] space-y-0.5 overflow-y-auto">
               {ranked.map((p) => (
                 <li key={p.id}>

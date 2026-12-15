@@ -20,7 +20,7 @@
    simple majority, ±20 % of the half-span each, period restrictions, energy values),
    reduced-equipment deduction. Validated against the official online query
    (`docs/validation.md`: 24/24 cells, 24/24 OVM in the online tool's mode).
-7. **Cap**: Mietpreisbremse = 110 % of the local comparative rent (OVM).
+7. **Limit**: Mietpreisbremse = 110 % of the local comparative rent (OVM).
 
 ## 2. Two ways of handling missing information
 
@@ -31,8 +31,8 @@ period is set to its most landlord-friendly and most tenant-friendly value. Clas
 
 | class | condition |
 |---|---|
-| definitely over | asking rent > cap even for the highest possible OVM |
-| definitely compliant | asking rent ≤ cap even for the lowest possible OVM |
+| definitely over | asking rent > limit even for the highest possible OVM |
+| definitely compliant | asking rent ≤ limit even for the lowest possible OVM |
 | possibly over | in between |
 
 "Definitely over" means *over unless an exemption we cannot observe applies* (previous rent,
@@ -41,7 +41,7 @@ Handwaschbecken") can never be excluded, the strict interval is wide (median 5.5
 
 **Probabilistic estimate (realistic).** Each unknown feature is drawn with a prior, each unclear
 cell uniformly from its candidates; 1,000 Monte-Carlo draws per listing give the OVM
-distribution and *P(asking rent > cap)*. Classes: likely over (P ≥ 0.9), likely compliant
+distribution and *P(asking rent > limit)*. Classes: likely over (P ≥ 0.9), likely compliant
 (P ≤ 0.1), uncertain. Priors = share of LLM-read listings that state the feature, clipped to
 [0.01, 0.95] (`analysis/probabilistic.py`, `data/processed/feature_priors.json`).
 

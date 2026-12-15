@@ -44,12 +44,13 @@ export function Card({ title, note, className, children }: {
 }
 
 /** Number that rolls to its new value. */
-export function Num({ value, digits = 0, suffix }: { value: number; digits?: number; suffix?: string }) {
+export function Num({ value, digits = 0, prefix, suffix }: { value: number; digits?: number; prefix?: string; suffix?: string }) {
   return (
     <NumberFlow
       value={value}
-      locales="de-DE"
+      locales="en-GB"
       format={{ minimumFractionDigits: digits, maximumFractionDigits: digits }}
+      prefix={prefix}
       suffix={suffix}
     />
   );
@@ -82,7 +83,7 @@ export function ProbabilityBar({ value }: { value: number | null }) {
       <div className="h-2 w-16 overflow-hidden rounded-full bg-subtle">
         <div className="h-full rounded-full" style={{ width: `${value * 100}%`, background: STATUS_COLOR[status] }} />
       </div>
-      <span className="tabular whitespace-nowrap text-right text-[13px]">{Math.round(value * 100)} %</span>
+      <span className="tabular whitespace-nowrap text-right text-[13px]">{Math.round(value * 100)}%</span>
     </div>
   );
 }
@@ -151,7 +152,7 @@ export function Chips({ label, options, value, onChange }: {
   );
 }
 
-export function Loading({ label = "Lade Daten …" }: { label?: string }) {
+export function Loading({ label = "Loading data …" }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 py-16 text-base text-muted">
       <Loader2 size={16} className="animate-spin" aria-hidden /> {label}
@@ -162,7 +163,7 @@ export function Loading({ label = "Lade Daten …" }: { label?: string }) {
 export function ErrorBox({ error }: { error: Error }) {
   return (
     <div role="alert" className="my-8 rounded-2xl bg-over/10 p-5 text-base">
-      <strong>Daten konnten nicht geladen werden.</strong> Läuft die API (<code>make api</code>)?
+      <strong>The data could not be loaded.</strong> Is the API running (<code>make api</code>)?
       <div className="mt-1 text-xs text-muted">{error.message}</div>
     </div>
   );
@@ -217,7 +218,7 @@ export function Drawer({ open, onClose, title, children }: {
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            aria-label="Details zur Wohnung"
+            aria-label="Flat details"
             className="absolute inset-y-0 right-0 flex w-full max-w-2xl flex-col bg-bg outline-none border-l border-border"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
@@ -228,7 +229,7 @@ export function Drawer({ open, onClose, title, children }: {
               <div className="min-w-0 flex-1">{title}</div>
               <button
                 type="button"
-                aria-label="Schließen"
+                aria-label="Close"
                 onClick={onClose}
                 className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface hover:bg-subtle"
               >

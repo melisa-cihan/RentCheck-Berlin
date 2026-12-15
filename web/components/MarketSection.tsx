@@ -2,11 +2,11 @@
 // Time on market (Kaplan-Meier per class) and the change of the Mietspiegel 2024 -> 2026.
 import { Legend, ValueBars } from "@/components/charts";
 import { Card } from "@/components/ui";
-import { num, pct } from "@/lib/format";
+import { eurM2, num, pct } from "@/lib/format";
 import { CATEGORICAL, STATUS_COLOR } from "@/lib/palette";
 import type { MietspiegelChange, Status, TimeOnMarket } from "@/lib/types";
 
-const WOHNLAGE_LABEL: Record<string, string> = { einfach: "einfache Lage", mittel: "mittlere Lage", gut: "gute Lage" };
+const WOHNLAGE_LABEL: Record<string, string> = { einfach: "Simple location", mittel: "Medium location", gut: "Good location" };
 
 export function TimeOnMarketCard({ data }: { data: TimeOnMarket }) {
   const groups = data.by_class;
@@ -17,16 +17,16 @@ export function TimeOnMarketCard({ data }: { data: TimeOnMarket }) {
   const ready = groups.some((g) => g.median_days !== null);
   return (
     <Card
-      title="Wie lange bleiben Angebote online?"
-      note={`Kaplan-Meier: Anteil regulärer Wohnungen, die nach x Tagen noch online sind. Offline = ${data.offline_after_hours} h nicht mehr gesehen; Bestand vom ersten Tag ausgeschlossen.`}
+      title="How long do listings stay online?"
+      note={`Kaplan-Meier: share of regular flats still online after x days. Offline = not seen for ${data.offline_after_hours} h; flats already online on the first day are excluded.`}
     >
       {!ready && (
         <p className="mb-4 rounded-2xl bg-unclear/20 p-4 text-sm">
-          Erst {num(data.offline)} von {num(data.n)} Wohnungen sind offline – aussagekräftig ab etwa Mitte November
-          (mindestens {data.min_events} Abgänge je Gruppe).
+          Only {num(data.offline)} of {num(data.n)} flats are offline so far; meaningful once at least {data.min_events} flats per
+          group have gone.
         </p>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Verweildauer der Angebote">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Time on market">
         {[0, 0.5, 1].map((s) => (
           <g key={s}>
             <line x1={pad.l} x2={W - pad.r} y1={y(s)} y2={y(s)} stroke="rgb(var(--border))" />
@@ -43,12 +43,12 @@ export function TimeOnMarketCard({ data }: { data: TimeOnMarket }) {
           />
         ))}
         <text x={x(0)} y={H - 8} fontSize={13} fill="rgb(var(--muted))">0</text>
-        <text x={x(days)} y={H - 8} fontSize={13} textAnchor="end" fill="rgb(var(--muted))">{days} Tage</text>
+        <text x={x(days)} y={H - 8} fontSize={13} textAnchor="end" fill="rgb(var(--muted))">{days} days</text>
       </svg>
       <div className="mt-2">
         <Legend
           items={groups.map((g) => ({
-            label: `${g.label}: ${g.median_days !== null ? `Median ${num(g.median_days, 1)} Tage` : `${g.offline} von ${g.n} offline`}`,
+            label: `${g.label}: ${g.median_days !== null ? `median ${num(g.median_days, 1)} days` : `${g.offline} of ${g.n} offline`}`,
             color: STATUS_COLOR[g.key as Status],
           }))}
         />
@@ -65,13 +65,13 @@ export function MietspiegelChangeCard({ data }: { data: MietspiegelChange }) {
   return (
     <Card
       title={`Mietspiegel ${old} → ${now}`}
-      note="Änderung des Mittelwerts im Mietspiegelfeld derselben Wohnung (Median über die bewerteten regulären Wohnungen, Baujahr bis 2022)."
+      note="Change of the mean value in the Mietspiegel cell of the same flat (median over the assessed regular flats built up to 2022)."
     >
       <div className="tabular text-6xl font-semibold tracking-tight">
         {data.overall.median_change !== null ? `${data.overall.median_change >= 0 ? "+" : ""}${pct(data.overall.median_change, 1)}` : "–"}
       </div>
       <p className="mb-6 mt-2 text-[15px] text-muted">
-        Vergleichsmiete {num(data.overall.median_old, 2)} → {num(data.overall.median_new, 2)} €/m² (Median, {num(data.overall.n)} Wohnungen)
+        Comparative rent {eurM2(data.overall.median_old)} → {eurM2(data.overall.median_new)} (median, {num(data.overall.n)} flats)
       </p>
       <ValueBars rows={rows} format={(v) => `${v >= 0 ? "+" : ""}${pct(v, 1)}`} color={CATEGORICAL[0]} />
     </Card>

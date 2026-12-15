@@ -1,24 +1,27 @@
-// German number formatting and value display for explorer columns.
+// Number formatting and value display for explorer columns.
 import type { Column } from "./types";
 
-const de = (digits: number) =>
-  new Intl.NumberFormat("de-DE", {
+const en = (digits: number) =>
+  new Intl.NumberFormat("en-GB", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
     signDisplay: "negative", // no "-0"
   });
 
 export const eur = (value: number | null | undefined, digits = 0) =>
-  value === null || value === undefined ? "–" : `${de(digits).format(value)} €`;
+  value === null || value === undefined ? "–" : `€${en(digits).format(value)}`;
+
+export const eurM2 = (value: number | null | undefined) =>
+  value === null || value === undefined ? "–" : `${eur(value, 2)}/m²`;
 
 export const num = (value: number | null | undefined, digits = 0) =>
-  value === null || value === undefined ? "–" : de(digits).format(value);
+  value === null || value === undefined ? "–" : en(digits).format(value);
 
 export const pct = (value: number | null | undefined, digits = 0) =>
-  value === null || value === undefined ? "–" : `${de(digits).format(value * 100)} %`;
+  value === null || value === undefined ? "–" : `${en(digits).format(value * 100)}%`;
 
 export const date = (value: string | null | undefined) =>
-  value ? new Date(value).toLocaleDateString("de-DE") : "–";
+  value ? new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–";
 
 export function formatCell(
   column: Column,
@@ -30,13 +33,14 @@ export function formatCell(
   if (mapped) return mapped;
   switch (column.kind) {
     case "bool":
-      return value ? "ja" : "nein";
+      return value ? "yes" : "no";
     case "money":
       return eur(Number(value), column.digits);
     case "percent":
       return pct(Number(value));
     case "number": {
       const text = num(Number(value), column.digits);
+      if (column.unit.startsWith("€")) return `€${text}${column.unit.slice(1)}`;
       return column.unit ? `${text} ${column.unit}` : text;
     }
     case "date":

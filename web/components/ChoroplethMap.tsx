@@ -13,7 +13,7 @@ import type { AreaProps, MapData } from "@/lib/types";
 maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
 
 const ATTRIBUTION =
-  "Bezirke: Geoportal Berlin (dl-de/zero-2-0) · LOR: Amt für Statistik Berlin-Brandenburg (CC BY 3.0 DE)";
+  "Districts: Geoportal Berlin (dl-de/zero-2-0) · LOR: Amt für Statistik Berlin-Brandenburg (CC BY 3.0 DE)";
 const BERLIN: [number, number, number, number] = [13.088, 52.338, 13.761, 52.675];
 const BACKGROUND = { light: "#f7f7f8", dark: "#18191d" };
 const OUTLINE = { light: "#ffffff", dark: "#18191d" };
@@ -29,8 +29,8 @@ function colour(data: MapData, measure: Measure, [lo, hi]: [number, number], dar
 }
 
 function tooltip(p: AreaProps, minFlats: number): string {
-  if (p.share === null) return `<strong>${p.name}</strong><br/>zu wenige Daten (${p.n} von mind. ${minFlats} Wohnungen)`;
-  return `<strong>${p.name}</strong><br/>${pct(p.share)} wahrscheinlich über Grenze<br/>Median ${num(p.ratio, 2)}× Vergleichsmiete · ${num(p.n)} Wohnungen`;
+  if (p.share === null) return `<strong>${p.name}</strong><br/>not enough data (${p.n} of at least ${minFlats} flats)`;
+  return `<strong>${p.name}</strong><br/>${pct(p.share)} likely over the limit<br/>Median ${num(p.ratio, 2)}× comparative rent · ${num(p.n)} flats`;
 }
 
 export default function ChoroplethMap({ data, measure, range, selected, onSelect }: {

@@ -90,7 +90,7 @@ function Cell({ column, row, meta }: { column: Column; row: Row; meta: Meta }) {
         rel="noreferrer"
         onClick={(e) => e.stopPropagation()}
         className="inline-flex items-center gap-1 text-ink hover:underline"
-        aria-label="Inserat öffnen"
+        aria-label="Open listing"
       >
         {meta.value_labels.portal[row.portal]?.split(" ")[0] ?? row.portal} <ExternalLink size={12} />
       </a>

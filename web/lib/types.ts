@@ -154,7 +154,7 @@ export interface CheckResult {
   cells: { wohnlage: string; row: number; period: string; lower: number; mean: number; upper: number }[];
   ovm: Interval | null;
   cap: Interval | null;
-  verdict: "definitely_over" | "definitely_compliant" | "possibly_over" | "not_assessable";
+  verdict: "definitely_over" | "definitely_compliant" | "possibly_over" | "not_assessable" | "exempt_new_build" | "possibly_exempt";
   p_over_cap: number | null;
   ovm_p10: number | null;
   ovm_p50: number | null;

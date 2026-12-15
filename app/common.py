@@ -33,7 +33,7 @@ BLUE_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "
 
 def page(title: str, icon: str = "🏠") -> None:
     """Common page setup with the demo-data banner when not on real data."""
-    st.set_page_config(page_title=f"MietCheck Berlin – {title}", page_icon=icon, layout="wide")
+    st.set_page_config(page_title=f"RentCheck Berlin – {title}", page_icon=icon, layout="wide")
     if get_settings().data_source != "real":
         st.warning("DEMO DATA – synthetische Testdaten, keine Ergebnisse.", icon="⚠️")
 

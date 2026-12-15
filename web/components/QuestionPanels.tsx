@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { num, pct } from "@/lib/format";
+import { eurM2, num, pct } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 
 interface Panel {
@@ -26,38 +26,38 @@ export function QuestionPanels() {
   const [pub, commercial, priv] = ["public", "commercial", "private"].map((k) => share(insights?.landlord, k));
   if (pub !== null && commercial !== null && priv !== null)
     panels.push({
-      question: "Wer liegt am häufigsten über der Grenze?",
+      question: "Who is over the limit most often?",
       bars: [
-        { label: "Privat", value: priv, text: pct(priv) },
-        { label: "Gewerblich", value: commercial, text: pct(commercial) },
-        { label: "Landeseigen", value: pub, text: pct(pub) },
+        { label: "Private", value: priv, text: pct(priv) },
+        { label: "Commercial", value: commercial, text: pct(commercial) },
+        { label: "State-owned", value: pub, text: pct(pub) },
       ],
-      note: "Anteil wahrscheinlich über der Grenze, nach Vermietertyp",
-      href: "/insights#wer",
-      link: "Alle Gruppen",
+      note: "Share likely over the limit, by landlord type",
+      href: "/insights#who",
+      link: "All groups",
     });
   const ranked = [...(insights?.bezirk ?? [])].filter((b) => b.share !== null).sort((a, b) => b.share! - a.share!);
   if (ranked.length > 1) {
     const ends = [ranked[0], ranked[ranked.length - 1]];
     panels.push({
-      question: "Wo ist der Anteil am höchsten?",
+      question: "Where is the share highest?",
       bars: ends.map((b) => ({ label: b.label, value: b.share!, text: pct(b.share) })),
-      note: "Bezirk mit dem höchsten und dem niedrigsten Anteil",
-      href: "/karte",
-      link: "Karte öffnen",
+      note: "Districts with the highest and the lowest share",
+      href: "/map",
+      link: "Open the map",
     });
   }
   const [furnished, regular] = ["furnished", "regular"].map((k) => share(insights?.category, k));
   if (furnished !== null && regular !== null)
     panels.push({
-      question: "Ist „möbliert“ ein Schlupfloch?",
+      question: "Is “furnished” a loophole?",
       bars: [
-        { label: "Möbliert", value: furnished, text: pct(furnished) },
-        { label: "Regulär", value: regular, text: pct(regular) },
+        { label: "Furnished", value: furnished, text: pct(furnished) },
+        { label: "Regular", value: regular, text: pct(regular) },
       ],
-      note: "Anteil wahrscheinlich über der Grenze. Ein Möblierungszuschlag ist nicht abgezogen",
-      href: "/insights#verteilung",
-      link: "Verteilung ansehen",
+      note: "Share likely over the limit. No furniture surcharge deducted",
+      href: "/insights#how-far",
+      link: "See the distribution",
     });
   const [over, fine] = ["likely_over", "likely_compliant"].map(
     (k) => market?.by_class.find((g) => g.key === k)?.median_days ?? null,
@@ -65,28 +65,28 @@ export function QuestionPanels() {
   if (over !== null && fine !== null) {
     const max = Math.max(over, fine);
     panels.push({
-      question: "Bleiben zu teure Angebote länger online?",
+      question: "Do overpriced flats stay online longer?",
       bars: [
-        { label: "Über der Grenze", value: over / max, text: `${num(over, 1)} Tage` },
-        { label: "Zulässig", value: fine / max, text: `${num(fine, 1)} Tage` },
+        { label: "Over the limit", value: over / max, text: `${num(over, 1)} days` },
+        { label: "Compliant", value: fine / max, text: `${num(fine, 1)} days` },
       ],
-      note: "Median bis zum Verschwinden des Inserats, vorläufig",
-      href: "/insights#markt",
-      link: "Verlauf ansehen",
+      note: "Median time until the listing disappears, preliminary",
+      href: "/insights#market",
+      link: "See the curves",
     });
   }
   const then = history?.yearly.find((y) => y.year === history.base_year);
   const now = history?.yearly.at(-1);
   if (then && now)
     panels.push({
-      question: `Was hat sich seit ${then.year} getan?`,
+      question: `What has changed since ${then.year}?`,
       bars: [
-        { label: then.year, value: then.median / now.median, text: `${num(then.median, 2)} €/m²` },
-        { label: now.year, value: 1, text: `${num(now.median, 2)} €/m²` },
+        { label: then.year, value: then.median / now.median, text: eurM2(then.median) },
+        { label: now.year, value: 1, text: eurM2(now.median) },
       ],
-      note: "Median der Angebotsmiete auf ImmoScout24",
-      href: "/insights#damals",
-      link: "Entwicklung ansehen",
+      note: "Median asking rent on ImmoScout24",
+      href: "/insights#history",
+      link: "See the trend",
     });
 
   return (

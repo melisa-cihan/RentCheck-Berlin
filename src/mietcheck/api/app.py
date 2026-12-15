@@ -1,7 +1,8 @@
 """JSON API for the Next.js front end (``web/``). Run: ``uvicorn mietcheck.api.app:app``.
 
 Every number comes from :mod:`mietcheck.analysis.views` and
-:mod:`mietcheck.analysis.rent_check`, the same code the Streamlit app uses.
+:mod:`mietcheck.analysis.rent_check`, the same code the Streamlit app uses. Labels are translated
+to English on the way out (:mod:`mietcheck.api.english`).
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from mietcheck.analysis.views import (
     new_per_day,
     summary,
 )
+from mietcheck.api.english import DATA_LABELS, FEATURE_TEXT, english
 from mietcheck.api.store import DataStore
 from mietcheck.settings import PROJECT_ROOT, get_settings
 
@@ -54,8 +56,10 @@ SIZE_BINS = [0, 40, 60, 80, 100, 1000]
 SIZE_LABELS = ["< 40 m²", "40–60 m²", "60–80 m²", "80–100 m²", "≥ 100 m²"]
 HIST_BINS = np.round(np.arange(0.0, 4.01, 0.1), 2)
 
+VALUE_LABELS_EN: dict[str, dict[str, str]] = {**english(VALUE_LABELS), **DATA_LABELS}
+
 store = DataStore(get_settings())
-app = FastAPI(title="MietCheck Berlin API", version="1.0")
+app = FastAPI(title="RentCheck Berlin API", version="1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"])
 
 
@@ -85,7 +89,7 @@ def _stats_records(stats: pd.DataFrame, labels: dict[str, str] | None = None) ->
     return [
         {
             "key": str(key),
-            "label": labels.get(str(key), str(key)) if labels else str(key),
+            "label": english(labels.get(str(key), str(key))) if labels else str(key),
             "n": int(row["n"]),
             "share": _clean(row["share"]),
             "ratio": _clean(row["ratio"]),
@@ -98,7 +102,7 @@ def _stats_records(stats: pd.DataFrame, labels: dict[str, str] | None = None) ->
 def meta() -> dict[str, Any]:
     """Labels, column groups and filter options for the front end."""
     flats = store.flats()
-    return {
+    labels = {
         "status": [
             {"key": k, "label": STATUS_LABEL[k], "short": STATUS_SHORT[k]} for k in PROB_CLASSES
         ],
@@ -109,7 +113,10 @@ def meta() -> dict[str, Any]:
         "bezirke": sorted(flats["bezirk"].dropna().unique().tolist()),
         "pinned": [asdict(c) for c in PINNED],
         "groups": {name: [asdict(c) for c in cols] for name, cols in COLUMN_GROUPS.items()},
-        "value_labels": VALUE_LABELS,
+    }
+    return {
+        **english(labels),
+        "value_labels": VALUE_LABELS_EN,
         "data_source": store.settings.data_source,
     }
 
@@ -127,7 +134,7 @@ def get_summary() -> dict[str, Any]:
         "categories": [
             {
                 "key": cat,
-                "label": CATEGORY_LABEL[cat],
+                "label": english(CATEGORY_LABEL[cat]),
                 "n": {c: _clean(shares.loc[cat, ("n", c)]) for c in PROB_CLASSES},
                 "share": {c: _clean(shares.loc[cat, ("share", c)]) for c in PROB_CLASSES},
             }
@@ -136,7 +143,9 @@ def get_summary() -> dict[str, Any]:
         "per_day": [{"date": str(d), "n": int(n)} for d, n in per_day.items()],
         "geo_precision": {str(k): float(v) for k, v in precision.items()},
         "collection": _optional_report("collection.json"),
-        "excluded": {EXCLUSION_LABEL.get(str(k), str(k)): int(v) for k, v in excluded.items()},
+        "excluded": {
+            english(EXCLUSION_LABEL.get(str(k), str(k))): int(v) for k, v in excluded.items()
+        },
     }
 
 
@@ -204,17 +213,19 @@ def get_listings(
 
 @app.get("/api/listings.csv", response_class=PlainTextResponse)
 def get_listings_csv(data: Flats) -> PlainTextResponse:
-    """All filtered flats as CSV with German column names and labelled values."""
+    """All filtered flats as CSV with English column names and labelled values."""
     columns = all_columns()
     table = data[[c.key for c in columns]].copy()
-    for key, labels in VALUE_LABELS.items():
+    for key, labels in VALUE_LABELS_EN.items():
         if key in table:
             table[key] = table[key].map(lambda v, m=labels: m.get(v, v))
-    table.columns = [f"{c.label} ({c.unit})" if c.unit else c.label for c in columns]
+    table.columns = [
+        f"{english(c.label)} ({c.unit})" if c.unit else english(c.label) for c in columns
+    ]
     return PlainTextResponse(
         table.to_csv(index=False),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="mietcheck_wohnungen.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="rentcheck_flats.csv"'},
     )
 
 
@@ -244,7 +255,7 @@ def get_listing(portal: str, listing_id: str) -> dict[str, Any]:
     )
     _, hilfe = store.engine()
     texts = {
-        f.id: (g.name, f.text, sign)
+        f.id: (english(g.name), FEATURE_TEXT.get(f.id, f.text), sign)
         for g in hilfe.groups.values()
         for sign, feats in (("minus", g.minus), ("plus", g.plus))
         for f in feats
@@ -275,7 +286,7 @@ def get_map(
     level: Literal["bezirk", "bezirksregion"],
     category: ListParam = ["regular"],  # noqa: B006
 ) -> dict[str, Any]:
-    """Boundary GeoJSON with flats, share over the cap and median ratio per area."""
+    """Boundary GeoJSON with flats, share over the limit and median ratio per area."""
     filename, id_prop, name_prop, column = MAP_LEVELS[level]
     flats = store.flats()
     stats = group_stats(flats[flats["category"].isin(category)], column)
@@ -297,7 +308,7 @@ def get_map(
 
 @app.get("/api/insights")
 def get_insights() -> dict[str, Any]:
-    """Share over the cap by category, portal, landlord, size and Bezirk; ratio histogram."""
+    """Share over the limit by category, portal, landlord, size and Bezirk; ratio histogram."""
     flats = store.flats()
     regular = flats[flats["category"] == "regular"]
     sizes = pd.cut(regular["area_m2"], SIZE_BINS, labels=SIZE_LABELS).astype(str)
@@ -333,7 +344,8 @@ def _report(filename: str, command: str) -> dict[str, Any]:
     if not path.exists():
         raise HTTPException(404, f"report missing: run `mietcheck {command}`")
     report: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return report
+    translated: dict[str, Any] = english(report)
+    return translated
 
 
 @app.get("/api/model")
@@ -367,9 +379,17 @@ def get_features() -> list[dict[str, Any]]:
     return [
         {
             "id": gid,
-            "name": group.name,
-            "minus": [{"id": f.id, "text": f.text} for f in group.minus if f.kind != "energy"],
-            "plus": [{"id": f.id, "text": f.text} for f in group.plus if f.kind != "energy"],
+            "name": english(group.name),
+            "minus": [
+                {"id": f.id, "text": FEATURE_TEXT.get(f.id, f.text)}
+                for f in group.minus
+                if f.kind != "energy"
+            ],
+            "plus": [
+                {"id": f.id, "text": FEATURE_TEXT.get(f.id, f.text)}
+                for f in group.plus
+                if f.kind != "energy"
+            ],
         }
         for gid, group in hilfe.groups.items()
     ]
@@ -392,7 +412,7 @@ class CheckRequest(BaseModel):
 
 @app.post("/api/check")
 def post_check(body: CheckRequest) -> dict[str, Any]:
-    """Legal maximum and probability over the cap for one flat."""
+    """Legal maximum and probability over the limit for one flat."""
     table, hilfe = store.engine()
     flat = RentCheckInput(**{**body.model_dump(), "energy_kwh": body.energy_kwh or None})
     result = check_rent(flat, table, hilfe, store.addresses(), store.priors())

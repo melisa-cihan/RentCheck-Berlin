@@ -10,14 +10,14 @@ import { Providers } from "./providers";
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "MietCheck Berlin",
+  title: "RentCheck Berlin",
   description:
-    "Wie weit liegen Berliner Angebotsmieten über der Mietpreisbremse? Mietspiegel 2026, eigene Erhebung.",
+    "How far are Berlin asking rents above the legal limit (Mietpreisbremse)? Mietspiegel 2026, own data collection.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="de" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body className={`${sans.variable} font-sans antialiased`}>
         <Providers>
           <Nav />

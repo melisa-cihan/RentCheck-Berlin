@@ -2,7 +2,7 @@
 // Hand-built charts (no chart library): thin marks, 2px gaps, recessive grid, hover tooltips,
 // legends with labels so identity never depends on colour alone.
 import { type ReactNode, useRef, useState } from "react";
-import { num, pct } from "@/lib/format";
+import { date, num, pct } from "@/lib/format";
 import { CATEGORICAL, STATUS_COLOR, STATUS_ORDER } from "@/lib/palette";
 import type { GroupStat, Status, Summary } from "@/lib/types";
 
@@ -57,7 +57,7 @@ export function StatusStack({ rows, statusLabel }: {
             <div key={row.key} className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3 text-[15px] sm:grid-cols-[11rem_1fr_3.5rem]">
               <div className="truncate" title={row.label}>
                 {row.label}
-                <div className="tabular text-[13px] text-muted">{num(total)} Wohnungen</div>
+                <div className="tabular text-[13px] text-muted">{num(total)} flats</div>
               </div>
               <div className="flex h-6 gap-0.5 overflow-hidden rounded-md">
                 {total === 0 && <div className="flex-1 rounded bg-subtle" />}
@@ -72,7 +72,7 @@ export function StatusStack({ rows, statusLabel }: {
                           <>
                             <strong>{row.label}</strong> · {statusLabel[c]}
                             <br />
-                            {pct(row.share[c])} ({num(row.n[c])} Wohnungen)
+                            {pct(row.share[c])} ({num(row.n[c])} flats)
                           </>
                         ))
                       }
@@ -93,10 +93,10 @@ export function StatusStack({ rows, statusLabel }: {
   );
 }
 
-/** Horizontal bars: share of flats likely over the cap per group. */
+/** Horizontal bars: share of flats likely over the limit per group. */
 export function ShareBars({ rows, color = CATEGORICAL[0] }: { rows: GroupStat[]; color?: string }) {
   const t = useTip();
-  if (!rows.length) return <p className="text-sm text-muted">Noch zu wenige Wohnungen.</p>;
+  if (!rows.length) return <p className="text-sm text-muted">Not enough flats yet.</p>;
   return (
     <div ref={t.ref} className="relative space-y-2.5" onMouseLeave={t.hide}>
       {rows.map((r) => (
@@ -108,9 +108,9 @@ export function ShareBars({ rows, color = CATEGORICAL[0] }: { rows: GroupStat[];
               <>
                 <strong>{r.label}</strong>
                 <br />
-                {pct(r.share)} wahrscheinlich über Grenze
+                {pct(r.share)} likely over the limit
                 <br />
-                Median {num(r.ratio, 2)}× Vergleichsmiete · {num(r.n)} Wohnungen
+                Median {num(r.ratio, 2)}× comparative rent · {num(r.n)} flats
               </>
             ))
           }
@@ -141,7 +141,7 @@ export function DayColumns({ rows }: { rows: { date: string; n: number }[] }) {
             onMouseMove={(e) =>
               t.show(e, (
                 <>
-                  {new Date(r.date).toLocaleDateString("de-DE")}: <strong>{num(r.n)}</strong> neue Wohnungen
+                  {date(r.date)}: <strong>{num(r.n)}</strong> new flats
                 </>
               ))
             }
@@ -151,8 +151,8 @@ export function DayColumns({ rows }: { rows: { date: string; n: number }[] }) {
         ))}
       </div>
       <div className="mt-2 flex justify-between text-[13px] text-muted">
-        <span>{rows[0] && new Date(rows[0].date).toLocaleDateString("de-DE")}</span>
-        <span>{rows.at(-1) && new Date(rows.at(-1)!.date).toLocaleDateString("de-DE")}</span>
+        <span>{rows[0] && date(rows[0].date)}</span>
+        <span>{rows.at(-1) && date(rows.at(-1)!.date)}</span>
       </div>
       {t.node}
     </div>
@@ -181,7 +181,7 @@ export function Histogram({ edges, series, marks }: {
   const ticks = [0, 1, 2, 3, 4].filter((v) => v >= x0 && v <= x1);
   return (
     <div ref={t.ref} className="relative" onMouseLeave={t.hide}>
-      <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[44rem]" role="img" aria-label="Verteilung Miete zu Vergleichsmiete">
+      <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[44rem]" role="img" aria-label="Distribution of rent to comparative rent">
         {[0.5, 1].map((f) => (
           <g key={f}>
             <line x1={pad.l} x2={W - pad.r} y1={sy(max * f)} y2={sy(max * f)} stroke="rgb(var(--border))" />
@@ -217,7 +217,7 @@ export function Histogram({ edges, series, marks }: {
             onMouseMove={(ev) =>
               t.show(ev, (
                 <>
-                  <strong>{num(e, 1)}–{num(edges[i + 1], 1)}× Vergleichsmiete</strong>
+                  <strong>{num(e, 1)}–{num(edges[i + 1], 1)}× comparative rent</strong>
                   {series.map((s, si) => (
                     <div key={s.label} className="flex items-center gap-1.5">
                       <span className="h-0.5 w-3" style={{ background: s.color }} />
@@ -277,7 +277,7 @@ export function EffectBars({ groups, range }: {
               t.show(e, (
                 <>
                   <strong>{g.group}</strong>: {g.mean_shap >= 0 ? "+" : ""}
-                  {num(g.mean_shap, 2)} Verhältnispunkte · {num(g.n)} Wohnungen
+                  {num(g.mean_shap, 2)} ratio points · {num(g.n)} flats
                 </>
               ))
             }

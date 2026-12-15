@@ -1,6 +1,6 @@
 "use client";
 // 100 windows of a Berlin facade as a plain elevation drawing: one window per 100 assessed flats.
-// Filled red = likely over the cap, half filled = unclear, empty = likely compliant.
+// Filled red = likely over the limit, half filled = unclear, empty = likely compliant.
 import { motion } from "motion/react";
 import { STATUS_COLOR, STATUS_ORDER } from "@/lib/palette";
 import type { Status } from "@/lib/types";

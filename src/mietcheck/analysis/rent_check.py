@@ -43,7 +43,9 @@ class RentCheckResult:
 
     geo: GeoMatch
     legal: LegalRentResult
-    verdict: str  # definitely_over | definitely_compliant | possibly_over | not_assessable
+    # definitely_over | definitely_compliant | possibly_over | not_assessable |
+    # exempt_new_build | possibly_exempt (built in 2014, the day of first use decides)
+    verdict: str
     p_over_cap: float | None
     ovm_p10: float | None
     ovm_p50: float | None
@@ -51,7 +53,7 @@ class RentCheckResult:
 
     def excess_min(self, flat: RentCheckInput) -> float | None:
         """Monthly amount over the cap even in the landlord's most favourable case."""
-        if self.legal.cap is None:
+        if self.legal.cap is None or self.legal.exempt_new_build is not False:
             return None
         return max(flat.rent_cold - self.legal.cap.high * flat.area_m2, 0.0)
 
@@ -80,10 +82,16 @@ def check_rent(
         full_equipment=flat.full_equipment,
     )
     legal = legal_rent(query, table, hilfe)
+    if legal.exempt_new_build and not legal.in_scope:
+        return RentCheckResult(geo, legal, "exempt_new_build", None, None, None, None)
     if not legal.in_scope or legal.cap is None:
         return RentCheckResult(geo, legal, "not_assessable", None, None, None, None)
     per_m2 = flat.rent_cold / flat.area_m2
-    if per_m2 > legal.cap.high:
+    if legal.exempt_new_build:
+        verdict = "exempt_new_build"
+    elif legal.exempt_new_build is None:
+        verdict = "possibly_exempt"
+    elif per_m2 > legal.cap.high:
         verdict = "definitely_over"
     elif per_m2 <= legal.cap.low:
         verdict = "definitely_compliant"

@@ -39,7 +39,7 @@ def test_get_endpoints(client: TestClient, url: str) -> None:
 def test_summary_counts(client: TestClient) -> None:
     summary = client.get("/api/summary").json()
     assert summary["listings"] == 4 and summary["assessed_regular"] == 2
-    assert summary["excluded"] == {"Wohnungstausch": 1}
+    assert summary["excluded"] == {"Flat swap": 1}
     assert summary["collection"] is None  # no collection.json in the fixture
     regular = next(c for c in summary["categories"] if c["key"] == "regular")
     assert regular["n"] == {"likely_over": 1, "uncertain": 0, "likely_compliant": 1}
@@ -99,8 +99,8 @@ def test_csv_export_uses_filters_and_labels(client: TestClient) -> None:
     response = client.get("/api/listings.csv", params={"category": "regular"})
     lines = response.text.strip().splitlines()
     assert response.headers["content-type"].startswith("text/csv")
-    assert lines[0].startswith("Inserat,Bezirk,Einordnung") and len(lines) == 3
-    assert "wahrscheinlich" in response.text and "likely_over" not in response.text
+    assert lines[0].startswith("Listing,District,Class") and len(lines) == 3
+    assert "likely over the limit" in response.text and "likely_over" not in response.text
 
 
 def test_store_reloads_rewritten_file(client: TestClient) -> None:

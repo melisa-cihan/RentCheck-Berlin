@@ -1,19 +1,19 @@
 "use client";
 import clsx from "clsx";
-import { Building2, Calculator, ChartBar, Map, Moon, NotebookText, Search, Sun } from "lucide-react";
+import { Building2, Calculator, ChartBar, type LucideIcon, Map, Moon, NotebookText, Search, Sun } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-const LINKS = [
-  { href: "/", label: "Start", icon: Building2 },
-  { href: "/mietcheck", label: "Mietcheck", icon: Calculator },
-  { href: "/karte", label: "Karte", icon: Map },
-  { href: "/explorer", label: "Wohnungen", icon: Search },
-  { href: "/insights", label: "Analysen", icon: ChartBar },
-  { href: "/methodik", label: "Methodik", icon: NotebookText },
+const LINKS: { href: string; label: string; short?: string; icon: LucideIcon }[] = [
+  { href: "/", label: "Home", icon: Building2 },
+  { href: "/rent-check", label: "Rent check", icon: Calculator },
+  { href: "/map", label: "Map", icon: Map },
+  { href: "/explorer", label: "Flats", icon: Search },
+  { href: "/insights", label: "Insights", icon: ChartBar },
+  { href: "/methodology", label: "Methodology", short: "Methods", icon: NotebookText },
 ];
 
 function Logo() {
@@ -38,9 +38,9 @@ export function Nav() {
       <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-lg">
         <div className="mx-auto flex h-16 max-w-[80rem] items-center justify-between gap-6 px-[var(--gutter)]">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-lg text-[17px] font-semibold tracking-tight">
-            <Logo /> MietCheck Berlin
+            <Logo /> RentCheck Berlin
           </Link>
-          <nav aria-label="Hauptnavigation" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
             {LINKS.map(({ href, label }) => (
               <Link
                 key={href}
@@ -64,7 +64,7 @@ export function Nav() {
           </nav>
           <button
             type="button"
-            aria-label="Farbschema wechseln"
+            aria-label="Switch colour scheme"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             className="grid h-11 w-11 place-items-center rounded-lg hover:bg-subtle"
           >
@@ -73,10 +73,10 @@ export function Nav() {
         </div>
       </header>
       <nav
-        aria-label="Hauptnavigation"
+        aria-label="Main navigation"
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
       >
-        {LINKS.map(({ href, label, icon: Icon }) => (
+        {LINKS.map(({ href, label, short, icon: Icon }) => (
           <Link
             key={href}
             href={href}
@@ -87,7 +87,7 @@ export function Nav() {
             )}
           >
             <Icon size={20} strokeWidth={isActive(href) ? 2.5 : 2} aria-hidden />
-            {label}
+            {short ?? label}
           </Link>
         ))}
       </nav>

@@ -4,7 +4,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Legend } from "@/components/charts";
 import { Card, SectionTitle } from "@/components/ui";
-import { num, pct } from "@/lib/format";
+import { eur, eurM2, num, pct } from "@/lib/format";
 import { CATEGORICAL } from "@/lib/palette";
 import type { RentHistory } from "@/lib/types";
 
@@ -16,19 +16,19 @@ export function HistorySection({ history }: { history: RentHistory }) {
   const last = history.yearly.at(-1)!;
   return (
     <section>
-      <SectionTitle id="damals" title={`Angebotsmieten sind seit ${base.year} um ${pct(last.median / base.median - 1)} gestiegen`}>
-        Median der Angebots-Kaltmiete auf ImmoScout24: {num(first.median, 2)} €/m² ({first.year}),{" "}
-        {num(base.median, 2)} €/m² ({base.year}), heute {num(last.median, 2)} €/m². Historische Werte aus
-        archivierten Suchseiten (Wayback Machine), jede Anzeige einmal pro Jahr.
+      <SectionTitle id="history" title={`Asking rents have risen by ${pct(last.median / base.median - 1)} since ${base.year}`}>
+        Median asking cold rent on ImmoScout24: {eurM2(first.median)} ({first.year}), {eurM2(base.median)} ({base.year}), today{" "}
+        {eurM2(last.median)}. Historical values come from archived search pages (Wayback Machine), each listing counted once per
+        year.
       </SectionTitle>
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-2" title="Median €/m² pro Jahr" note="Balken: mittlere 50 % der Angebote (25.–75. Perzentil).">
+        <Card className="lg:col-span-2" title="Median €/m² per year" note="Bars: middle 50% of listings (25th–75th percentile).">
           <YearChart rows={history.yearly} />
         </Card>
         <Card
           className="lg:col-span-3"
-          title={`Bezirke: ${history.base_year} → ${history.current_year}`}
-          note="Median der Angebotsmiete je Bezirk; Bezirke mit mindestens 30 Angeboten in beiden Jahren."
+          title={`Districts: ${history.base_year} → ${history.current_year}`}
+          note="Median asking rent per district; districts with at least 30 listings in both years."
         >
           <Dumbbells rows={history.bezirke} base={history.base_year} current={history.current_year} />
         </Card>
@@ -67,14 +67,14 @@ function YearChart({ rows }: { rows: RentHistory["yearly"] }) {
   const gapX = (x(rows.length - 2) + x(rows.length - 1)) / 2;
   return (
     <div ref={t.ref} className="relative" onMouseLeave={t.hide}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Median der Angebotsmiete pro Jahr">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Median asking rent per year">
         {[0, max / 2, max].map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="rgb(var(--border))" />
             <text x={pad.l - 6} y={y(v) + 4} fontSize={13} textAnchor="end" fill="rgb(var(--muted))">{v}</text>
           </g>
         ))}
-        <text x={gapX} y={y(max) + 12} fontSize={12} textAnchor="middle" fill="rgb(var(--muted))">keine Daten</text>
+        <text x={gapX} y={y(max) + 12} fontSize={12} textAnchor="middle" fill="rgb(var(--muted))">no data</text>
         <line x1={gapX} x2={gapX} y1={y(max) + 18} y2={H - pad.b} stroke="rgb(var(--border))" strokeDasharray="3 3" />
         <polyline
           points={historic.map((r, i) => `${x(i)},${y(r.median)}`).join(" ")}
@@ -99,9 +99,9 @@ function YearChart({ rows }: { rows: RentHistory["yearly"] }) {
               onMouseMove={(e) =>
                 t.show(e, (
                   <>
-                    <strong>{r.year}</strong>: Median {num(r.median, 2)} €/m²
+                    <strong>{r.year}</strong>: median {eurM2(r.median)}
                     <br />
-                    mittlere 50 %: {num(r.p25, 2)}–{num(r.p75, 2)} € · {num(r.n)} Angebote
+                    middle 50%: {eur(r.p25, 2)}–{eur(r.p75, 2)} · {num(r.n)} listings
                   </>
                 ))
               }
@@ -138,7 +138,7 @@ function Dumbbells({ rows, base, current }: { rows: RentHistory["bezirke"]; base
             onMouseMove={(e) =>
               t.show(e, (
                 <>
-                  <strong>{r.bezirk}</strong>: {num(r.then, 2)} € ({base}, {num(r.n_then)} Angebote) → {num(r.now, 2)} € (
+                  <strong>{r.bezirk}</strong>: {eur(r.then, 2)} ({base}, {num(r.n_then)} listings) → {eur(r.now, 2)} (
                   {current}, {num(r.n_now)})
                 </>
               ))
@@ -150,16 +150,16 @@ function Dumbbells({ rows, base, current }: { rows: RentHistory["bezirke"]; base
               <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface" style={{ left: pos(r.then), background: THEN }} />
               <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface" style={{ left: pos(r.now), background: NOW }} />
             </div>
-            <div className="tabular text-right font-semibold">+{num(r.change * 100)} %</div>
+            <div className="tabular text-right font-semibold">+{num(r.change * 100)}%</div>
           </div>
         ))}
       </div>
       <div className="mt-2 flex justify-between pl-[8.75rem] pr-[4.25rem] sm:pl-[13.75rem] sm:pr-[4.75rem] text-[13px] text-muted">
-        <span>0 €/m²</span>
-        <span>{max} €/m²</span>
+        <span>€0/m²</span>
+        <span>€{max}/m²</span>
       </div>
       <div className="mt-3">
-        <Legend items={[{ label: base, color: THEN }, { label: `${current} (heute)`, color: NOW }]} />
+        <Legend items={[{ label: base, color: THEN }, { label: `${current} (today)`, color: NOW }]} />
       </div>
       {t.node}
     </div>

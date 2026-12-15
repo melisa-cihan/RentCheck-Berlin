@@ -1,8 +1,8 @@
-# MietCheck Berlin
+# RentCheck Berlin
 
-How far do Berlin asking rents exceed the legal maximum? MietCheck collects every new rental
+How far do Berlin asking rents exceed the legal maximum? RentCheck collects every new rental
 listing from the major portals, places each flat in the **Berliner Mietspiegel 2026**, computes
-the cap of the **Mietpreisbremse** (§§ 556d ff. BGB) with honest uncertainty, and shows the
+the limit of the **Mietpreisbremse** (§§ 556d ff. BGB) with honest uncertainty, and shows the
 result on a map, per listing and as a rent check for your own flat.
 
 ![Overview](docs/img/overview.png)
@@ -12,7 +12,7 @@ result on a map, per listing and as a rent check for your own flat.
 Since 2015, new leases in Berlin may not exceed the local comparative rent by more than 10 %.
 The rule is only enforced when a tenant complains – and nobody has an overview of how often it
 is broken. The customer is the city (Senatsverwaltung, Bezirke) and tenant advice services: they
-need to know where, for which flats and by how much asking rents exceed the cap. MietCheck turns
+need to know where, for which flats and by how much asking rents exceed the limit. RentCheck turns
 the law and the city's open data (Mietspiegel, Wohnlage register, LOR boundaries) into code and
 applies it to the live rental market.
 
@@ -23,7 +23,7 @@ applies it to the live rental market.
 | Listings collected | 7,627 (7,244 flats after cross-portal deduplication), since 17 Oct 2026 |
 | Regular flats with an assessment | 1,194 (unfurnished, not temporary, with net cold rent) |
 | **Likely over the Mietpreisbremse** (P ≥ 90 %) | **72 %**; 848 flats over even in the landlord's best case |
-| Median asking rent / comparative rent | 1.41× (median 409 € per month above the cap) |
+| Median asking rent / comparative rent | 1.41× (median 409 € per month above the limit) |
 | Furnished flats | 93 % likely over, median 1.79× – the furniture loophole |
 | State-owned landlords (inberlinwohnen) | 29 % likely over vs 74 % commercial, 73 % private |
 | Asking rents ImmoScout, median per m² | 8.93 € (2015) → 20.09 € (2026), +125 %, every district > +100 % |
@@ -96,7 +96,7 @@ results: [docs/data_sources.md](docs/data_sources.md).
 5. **Mietspiegel engine** with the Orientierungshilfe (five groups, ±20 % of the half-span),
    validated against the official online query: 24/24 cells identical ([validation](docs/validation.md)).
 6. **Uncertainty**: a strict interval (every unknown at its extreme → proof) and a Monte-Carlo
-   estimate with priors from the listings (→ realistic probability of exceeding the cap).
+   estimate with priors from the listings (→ realistic probability of exceeding the limit).
 7. **Analysis**: shares by district, LOR region, portal, landlord and category; hedonic model
    with spatial cross-validation and SHAP; asking rents 2011–2016 vs today.
 

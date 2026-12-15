@@ -4,7 +4,7 @@ import { ExternalLink, Minus, Plus } from "lucide-react";
 import { RentScale } from "@/components/RentScale";
 import { Drawer, ErrorBox, Loading, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
-import { date, eur, formatCell, num, pct } from "@/lib/format";
+import { date, eur, eurM2, formatCell, num, pct } from "@/lib/format";
 import type { Meta, Row } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -17,7 +17,7 @@ export function ListingDetail({ row, meta, onClose }: { row: Row | null; meta: M
         row && (
           <>
             <StatusBadge status={row.prob_class} label={meta.value_labels.prob_class[row.prob_class]} />
-            <h2 className="mt-3 line-clamp-2 text-2xl font-semibold tracking-tight leading-tight">{String(row.title ?? "Inserat")}</h2>
+            <h2 className="mt-3 line-clamp-2 text-2xl font-semibold tracking-tight leading-tight">{String(row.title ?? "Listing")}</h2>
             <p className="mt-1.5 text-[15px] text-muted">
               {[row.street, row.plz, row.ortsteil, row.bezirk].filter(Boolean).join(" · ")}
             </p>
@@ -36,10 +36,10 @@ function DetailBody({ row, meta }: { row: Row; meta: Meta }) {
   return (
     <div className="space-y-8 text-[15px]">
       <div className="grid grid-cols-2 gap-3">
-        <Metric label="Kaltmiete" value={eur(n("rent_cold"))} sub={`${num(n("eur_m2"), 2)} €/m²`} />
-        <Metric label="P(über Grenze)" value={pct(n("p_over_cap"))} sub={`${num(n("ratio_p50"), 2)}× Vergleichsmiete`} />
-        <Metric label="Vergleichsmiete (Median)" value={`${num(n("ovm_p50"), 2)} €/m²`} sub={`80 %: ${num(n("ovm_p10"), 2)}–${num(n("ovm_p90"), 2)}`} />
-        <Metric label="Überschreitung (Median)" value={`${eur(n("excess_p50"))} / Monat`} sub={formatCell({ key: "severity", label: "", kind: "text", digits: 0, unit: "" }, row.severity, meta.value_labels)} />
+        <Metric label="Cold rent" value={eur(n("rent_cold"))} sub={eurM2(n("eur_m2"))} />
+        <Metric label="P(over limit)" value={pct(n("p_over_cap"))} sub={`${num(n("ratio_p50"), 2)}× comparative rent`} />
+        <Metric label="Comparative rent (median)" value={eurM2(n("ovm_p50"))} sub={`80%: ${num(n("ovm_p10"), 2)}–${num(n("ovm_p90"), 2)}`} />
+        <Metric label="Excess (median)" value={`${eur(n("excess_p50"))} / month`} sub={formatCell({ key: "severity", label: "", kind: "text", digits: 0, unit: "" }, row.severity, meta.value_labels)} />
       </div>
       {n("eur_m2") !== null && (
         <RentScale
@@ -57,7 +57,7 @@ function DetailBody({ row, meta }: { row: Row; meta: Meta }) {
         rel="noreferrer"
         className="inline-flex h-12 items-center gap-2 rounded-lg bg-ink px-5 font-medium text-bg hover:opacity-85"
       >
-        Inserat auf {meta.value_labels.portal[row.portal] ?? row.portal} öffnen <ExternalLink size={14} />
+        Open on {meta.value_labels.portal[row.portal] ?? row.portal} <ExternalLink size={14} />
       </a>
 
       {Object.entries(meta.groups).map(([name, columns]) => (
@@ -78,12 +78,12 @@ function DetailBody({ row, meta }: { row: Row; meta: Meta }) {
 
       <section>
         <h3 className="mb-3 text-xl font-semibold tracking-tight">
-          Merkmale der Orientierungshilfe aus dem Inseratstext
+          Features found in the listing text
         </h3>
         {detail.error && <ErrorBox error={detail.error} />}
-        {detail.loading && <Loading label="Lade Merkmale …" />}
+        {detail.loading && <Loading label="Loading features …" />}
         {detail.data && detail.data.features.length === 0 && (
-          <p className="text-muted">Keine Merkmale erkannt – alle bleiben unbekannt (breitere Spanne).</p>
+          <p className="text-muted">No features found; all stay unknown (wider range).</p>
         )}
         {detail.data && detail.data.features.length > 0 && (
           <ul className="space-y-1">
@@ -95,8 +95,8 @@ function DetailBody({ row, meta }: { row: Row; meta: Meta }) {
                     {raises ? <Plus size={14} /> : <Minus size={14} />}
                   </span>
                   <span>
-                    {f.present ? "" : "nicht: "}
-                    {f.text} <span className="text-xs text-muted">({f.group}, {f.sign === "plus" ? "wohnwerterhöhend" : "wohnwertmindernd"})</span>
+                    {f.present ? "" : "not: "}
+                    {f.text} <span className="text-xs text-muted">({f.group}, {f.sign === "plus" ? "raises the value" : "lowers the value"})</span>
                   </span>
                 </li>
               );
@@ -108,7 +108,7 @@ function DetailBody({ row, meta }: { row: Row; meta: Meta }) {
       {detail.data && detail.data.duplicates.length > 1 && (
         <section>
           <h3 className="mb-3 text-xl font-semibold tracking-tight">
-            Dieselbe Wohnung in {detail.data.duplicates.length} Inseraten
+            The same flat in {detail.data.duplicates.length} listings
           </h3>
           <ul className="space-y-1">
             {detail.data.duplicates.map((d) => (
