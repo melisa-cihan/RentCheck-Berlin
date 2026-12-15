@@ -84,7 +84,7 @@ Listings mention only a few of the ~90 features. So we compute:
   - below the cap even in the tenant's best case → **definitely compliant**;
   - in between → **possibly over**.
 - **Probability:** unknown features are filled in randomly with how often they occur in Berlin
-  listings, 1,000s of times (Monte Carlo) → share of runs above the cap = **P(over cap)**.
+  listings, 1,000 times per flat (Monte Carlo) → share of runs above the cap = **P(over cap)**.
   P ≥ 90 % → *likely over*, P ≤ 10 % → *likely compliant*, otherwise *uncertain*.
 - **Not assessable:** new builds from 2014 (exempt) and flats without construction year.
 - We say **"likely over the cap", never "illegal"**: the previous rent or a modernisation could
@@ -102,7 +102,7 @@ Think of it as a factory line. Each step solves one problem.
 | 2 | **Cleaning** | Bring all websites into one format: "1.200,00 €" and "1200" both become 1200; drop flat swaps, shared rooms, subsidised flats. | Each website writes things differently; some ads are not normal rentals. |
 | 3 | **Deduplication** | The same flat is often advertised on two websites, or twice on one. We find these pairs (same postcode, street, size, rooms, price) and count the flat only once. | Otherwise one flat counts twice and the shares are wrong. |
 | 4 | **Geocoding** | Turn the address into a place on the map and look up its official **Wohnlage** (einfach / mittel / gut) and district. | The legal rent depends on the Wohnlage – without location no Mietspiegel cell; and we need it for the map. |
-| 5 | **LLM (AI reads the text)** | A large language model (Qwen, a free ChatGPT-like model, running on the university's GPU) reads each description and answers yes/no/unknown for features like "fitted kitchen", "parquet", "balcony", "lift". | These features change the legal rent, but they are only written in free text. Simple keyword search (regex) misses many: "EBK", "Küche wird übernommen", "kein Balkon". The LLM gets 83 % right, keyword search 55 %. |
+| 5 | **LLM (AI reads the text)** | A large language model (Qwen, a free ChatGPT-like model, running on the university's GPU) reads each description and answers yes/no/unknown for features like "fitted kitchen", "parquet", "balcony", "lift". | These features change the legal rent, but they are only written in free text. Simple keyword search (regex) misses many: "EBK", "Küche wird übernommen", "kein Balkon". Measured by F1 (balance of precision and recall), LLM + keyword search reaches 0.83, keyword search alone 0.55. |
 | 6 | **Mietspiegel engine** | Our code does what the official calculator does: pick the table cell, count the features, compute the comparative rent and the legal maximum. | This is the core: law turned into code. Checked against the city's calculator: 24/24 identical. |
 | 7 | **Uncertainty** | Missing features → range + probability (section 2). | Honest results instead of a fake exact number. |
 | 8 | **Analysis** | Shares by district, landlord, flat type; how long offers stay online; old vs new rents; a model that explains *why* (step 9). | Answers the research questions. |
@@ -113,11 +113,11 @@ Think of it as a factory line. Each step solves one problem.
 - **LightGBM** = many small decision trees ("if built before 1918 and in Mitte, then …") added
   together. Good on tables with mixed data, fast, handles missing values.
 - **Spatial cross-validation** = test the model on districts it has never seen. Otherwise
-  neighbouring flats leak into the test and the model looks better than it is (R² 0.43 vs
-  honest 0.32).
-- **R²** = share of the differences between flats the model can explain (0.32 = 32 %).
+  neighbouring flats leak into the test and the model looks better than it is (R² 0.49 vs
+  honest 0.38).
+- **R²** = share of the differences between flats the model can explain (0.38 = 38 %).
 - **SHAP** = for each prediction, splits the result into contributions of each feature, like a
-  receipt: "base value 1.3 + first occupancy +0.3 + central location +0.1 − old building −0.05".
+  receipt (illustrative numbers): "base value 1.3 + first occupancy +0.3 + central location +0.1 − old building −0.05".
 - **F1 / precision / recall (sensitivity)** = how good the LLM is: precision = of what it said
   "yes", how much was right (0.80); recall = of all real features, how many it found (0.86);
   F1 = the balance of both (0.83).
@@ -172,8 +172,9 @@ portals ──► collector (Kubernetes, every 15 min) ──► SQLite ──�
   balcony, modernised bathroom, …).
 - **Qwen2.5-14B-Instruct** (4-bit), served with **vLLM** on one **A100 GPU** of the cluster,
   guided JSON output, six prompt parts; merged over a **regex baseline**.
-- Evaluated against **300 manually reviewed listings** (reference drafted by Qwen2.5-72B, then
-  174 corrections by hand), 46 features.
+- Evaluated on **300 listings**, 46 features. The reference is a **silver standard**: labelled by
+  the larger Qwen2.5-72B, then 174 documented corrections based on keyword evidence and text
+  patterns. It is not a fully manual gold standard; a human spot-check of 20 listings is still open.
 
 ### Step 5 – Mietspiegel engine ("law as code")
 - The 2026 table (189 cells) and the Orientierungshilfe (five feature groups, each ±20 % of the
@@ -263,7 +264,7 @@ or from building data → up to +56 % assessable flats.
 4. LLM information extraction from free text with a proper evaluation (precision/recall/F1).
 5. Law as code: Mietspiegel + Orientierungshilfe, validated against the official tool.
 6. Uncertainty propagation: strict interval + Monte-Carlo simulation.
-7. ML with **spatial** cross-validation (random CV would leak: R² 0.43 vs honest 0.32) and SHAP.
+7. ML with **spatial** cross-validation (random CV would leak: R² 0.49 vs honest 0.38) and SHAP.
 8. Survival analysis with censoring (Kaplan–Meier).
 
 ---
@@ -278,7 +279,7 @@ the Mietpreisbremse – and does the market react to it?*
 | RQ1 | **How often?** Share of regular flats above the cap, and by how much in €/month | share + CI, median € | ✅ share, ⏳ CI | 2,489 of 4,665 (**53 %**) likely over, 1,202 uncertain; 63 % of the decided cases |
 | RQ2 | **Where?** Which Bezirke / LOR regions have the highest overshoot? | map + test | ✅ map, ⏳ χ² test | map by 12 Bezirke and 143 Bezirksregionen |
 | RQ3 | **Who and what?** Furnished vs unfurnished, first occupancy, landlord type | shares + **p-value** | ✅ shares, ⏳ test | furnished 93 % over; state-owned 29 % vs commercial 74 % (data of 20 Oct) |
-| RQ4 | **Why?** Which features explain the overshoot beyond the Mietspiegel? | R², MAE, SHAP | ✅ | LightGBM R² 0.32 (spatial CV) vs 0.19 linear; drivers: first occupancy, construction year, centrality, fitted kitchen |
+| RQ4 | **Why?** Which features explain the overshoot beyond the Mietspiegel? | R², MAE, SHAP | ✅ | LightGBM R² 0.38 (spatial CV, n = 4,529) vs 0.31 linear; strongest features (mean absolute SHAP): condition (incl. first occupancy), fitted kitchen, construction year, energy value, distance to the centre |
 | RQ5 | **Does the market punish it?** Do overpriced flats stay online longer? | survival curves + **log-rank p-value** | ✅ curves, ⏳ test | median 5.6 vs 1.6 days (data of 4 Nov) – too early, needs more weeks |
 | RQ6 | **Over time:** gap between asking rents and the Mietspiegel since 2015 | time series, growth rates | ✅ | ImmoScout median 8.93 €/m² (2015) → 20.09 €/m² (2026), +125 %; Mietspiegel 2024 → 2026 only +8.2 % |
 | M1 | **Method:** can an LLM reliably extract the legally relevant features? | precision, recall (sensitivity), F1 | ✅ | micro-F1 **0.83** LLM vs **0.55** regex; precision 0.80, recall 0.86 |
