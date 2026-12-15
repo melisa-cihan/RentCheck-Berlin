@@ -1,5 +1,5 @@
 "use client";
-// MapLibre choropleth: areas coloured on one blue ramp, grey where too few flats; hover tooltip.
+// MapLibre choropleth: areas coloured on one red ramp, grey where too few flats; hover tooltip.
 import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
 import maplibregl from "maplibre-gl/dist/maplibre-gl-csp";
 import { useTheme } from "next-themes";
@@ -14,15 +14,16 @@ maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
 
 const ATTRIBUTION =
   "Bezirke: Geoportal Berlin (dl-de/zero-2-0) · LOR: Amt für Statistik Berlin-Brandenburg (CC BY 3.0 DE)";
-const BACKGROUND = { light: "#eef0f2", dark: "#202124" };
-const OUTLINE = { light: "#ffffff", dark: "#6b6a64" };
+const BERLIN: [number, number, number, number] = [13.088, 52.338, 13.761, 52.675];
+const BACKGROUND = { light: "#f7f7f8", dark: "#18191d" };
+const OUTLINE = { light: "#ffffff", dark: "#18191d" };
 
-function colour(data: MapData, measure: Measure, [lo, hi]: [number, number]): MapData["geojson"] {
+function colour(data: MapData, measure: Measure, [lo, hi]: [number, number], dark: boolean): MapData["geojson"] {
   return {
     ...data.geojson,
     features: data.geojson.features.map((f) => {
       const value = f.properties[measure];
-      return { ...f, properties: { ...f.properties, fill: value === null ? NO_DATA : rampColor(value, lo, hi) } };
+      return { ...f, properties: { ...f.properties, fill: value === null ? NO_DATA : rampColor(value, lo, hi, dark) } };
     }),
   };
 }
@@ -55,9 +56,9 @@ export default function ChoroplethMap({ data, measure, range, selected, onSelect
         sources: {},
         layers: [{ id: "background", type: "background", paint: { "background-color": BACKGROUND[theme] } }],
       },
-      attributionControl: { customAttribution: ATTRIBUTION },
-      center: [13.4, 52.51],
-      zoom: 9.3,
+      attributionControl: { compact: true, customAttribution: ATTRIBUTION },
+      bounds: BERLIN,
+      fitBoundsOptions: { padding: 28 },
       minZoom: 8,
       maxZoom: 15,
     });
@@ -65,24 +66,33 @@ export default function ChoroplethMap({ data, measure, range, selected, onSelect
     const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
     m.on("load", () => {
       const { data: d, measure: ms, range: r } = latest.current;
-      m.addSource("areas", { type: "geojson", data: colour(d, ms, r), promoteId: "id" });
-      m.addLayer({ id: "fill", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.78 } });
-      m.addLayer({ id: "line", type: "line", source: "areas", paint: { "line-color": OUTLINE[theme], "line-width": 1 } });
+      m.addSource("areas", { type: "geojson", data: colour(d, ms, r, theme === "dark"), promoteId: "id" });
+      m.addLayer({ id: "fill", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.78, 1] } });
+      m.addLayer({ id: "line", type: "line", source: "areas", paint: { "line-color": OUTLINE[theme], "line-width": 1.5 } });
       m.addLayer({
         id: "selected",
         type: "line",
         source: "areas",
-        paint: { "line-color": theme === "dark" ? "#ffffff" : "#1c1c1a", "line-width": 2.5 },
+        paint: { "line-color": theme === "dark" ? "#ffffff" : "#14151a", "line-width": 3 },
         filter: ["==", ["get", "id"], ""],
       });
     });
+    let hovered: string | undefined;
+    const hover = (id: string | undefined) => {
+      if (id === hovered) return;
+      if (hovered) m.setFeatureState({ source: "areas", id: hovered }, { hover: false });
+      if (id) m.setFeatureState({ source: "areas", id }, { hover: true });
+      hovered = id;
+    };
     m.on("mousemove", "fill", (e: MapLayerMouseEvent) => {
       const p = e.features?.[0]?.properties as AreaProps | undefined;
       if (!p) return;
+      hover(p.id);
       m.getCanvas().style.cursor = "pointer";
       popup.setLngLat(e.lngLat).setHTML(tooltip(p, latest.current.data.min_flats)).addTo(m);
     });
     m.on("mouseleave", "fill", () => {
+      hover(undefined);
       m.getCanvas().style.cursor = "";
       popup.remove();
     });
@@ -101,13 +111,13 @@ export default function ChoroplethMap({ data, measure, range, selected, onSelect
 
   useEffect(() => {
     const source = map.current?.getSource("areas") as GeoJSONSource | undefined;
-    source?.setData(colour(data, measure, range));
-  }, [data, measure, range]);
+    source?.setData(colour(data, measure, range, theme === "dark"));
+  }, [data, measure, range, theme]);
 
   useEffect(() => {
     const m = map.current;
     if (m?.getLayer("selected")) m.setFilter("selected", ["==", ["get", "id"], selected ?? ""]);
   }, [selected]);
 
-  return <div ref={container} className="h-[min(70vh,620px)] w-full overflow-hidden rounded-xl border border-border" />;
+  return <div ref={container} className="h-[22rem] w-full sm:h-[min(78vh,720px)] overflow-hidden rounded-2xl" />;
 }

@@ -1,19 +1,32 @@
 "use client";
 // Small presentational building blocks shared by all pages.
+import NumberFlow from "@number-flow/react";
 import clsx from "clsx";
 import { AlertTriangle, Check, CircleHelp, Loader2, X } from "lucide-react";
-import { type ReactNode, useEffect } from "react";
-import { STATUS_COLOR } from "@/lib/palette";
+import { AnimatePresence, motion } from "motion/react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { STATUS_COLOR, tint } from "@/lib/palette";
 import type { Status } from "@/lib/types";
 
 export function PageHeader({ title, lead, children }: { title: string; lead?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {lead && <p className="mt-1.5 text-sm text-muted sm:text-base">{lead}</p>}
+    <div className="pb-8 pt-10 sm:pb-10 sm:pt-14">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="max-w-3xl">
+          <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">{title}</h1>
+          {lead && <p className="mt-4 max-w-2xl text-base text-muted sm:text-lg">{lead}</p>}
+        </div>
+        {children}
       </div>
-      {children}
+    </div>
+  );
+}
+
+export function SectionTitle({ id, title, children }: { id?: string; title: string; children?: ReactNode }) {
+  return (
+    <div id={id} className="mb-6 mt-16">
+      <h2 className="max-w-3xl text-3xl font-semibold tracking-tight leading-tight sm:text-4xl">{title}</h2>
+      {children && <p className="mt-3 max-w-2xl text-base text-muted">{children}</p>}
     </div>
   );
 }
@@ -22,21 +35,23 @@ export function Card({ title, note, className, children }: {
   title?: ReactNode; note?: ReactNode; className?: string; children: ReactNode;
 }) {
   return (
-    <section className={clsx("rounded-xl border border-border bg-surface p-4 sm:p-5", className)}>
-      {title && <h2 className="text-base font-semibold">{title}</h2>}
-      {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
-      <div className={clsx(title && "mt-4")}>{children}</div>
+    <section className={clsx("min-w-0 rounded-2xl border border-border p-5 sm:p-7", className)}>
+      {title && <h3 className="text-xl font-semibold tracking-tight leading-snug">{title}</h3>}
+      {note && <p className="mt-1.5 max-w-2xl text-sm text-muted">{note}</p>}
+      <div className={clsx(title && "mt-5")}>{children}</div>
     </section>
   );
 }
 
-export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+/** Number that rolls to its new value. */
+export function Num({ value, digits = 0, suffix }: { value: number; digits?: number; suffix?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className="tabular mt-1 text-2xl font-semibold sm:text-3xl">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
-    </div>
+    <NumberFlow
+      value={value}
+      locales="de-DE"
+      format={{ minimumFractionDigits: digits, maximumFractionDigits: digits }}
+      suffix={suffix}
+    />
   );
 }
 
@@ -49,11 +64,11 @@ export function StatusBadge({ status, label, title, compact }: {
   const Icon = STATUS_ICON[status];
   return (
     <span
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
-      style={{ background: `${STATUS_COLOR[status]}1f`, color: "rgb(var(--ink))" }}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium"
+      style={{ background: tint(STATUS_COLOR[status], 16) }}
       title={title ?? label}
     >
-      <Icon size={12} style={{ color: STATUS_COLOR[status] }} aria-hidden />
+      <Icon size={14} strokeWidth={2.5} style={{ color: STATUS_COLOR[status] }} aria-hidden />
       {compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );
@@ -64,10 +79,10 @@ export function ProbabilityBar({ value }: { value: number | null }) {
   const status: Status = value >= 0.9 ? "likely_over" : value <= 0.1 ? "likely_compliant" : "uncertain";
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-subtle">
+      <div className="h-2 w-16 overflow-hidden rounded-full bg-subtle">
         <div className="h-full rounded-full" style={{ width: `${value * 100}%`, background: STATUS_COLOR[status] }} />
       </div>
-      <span className="tabular whitespace-nowrap text-right text-xs">{Math.round(value * 100)} %</span>
+      <span className="tabular whitespace-nowrap text-right text-[13px]">{Math.round(value * 100)} %</span>
     </div>
   );
 }
@@ -75,8 +90,9 @@ export function ProbabilityBar({ value }: { value: number | null }) {
 export function Segmented<T extends string>({ options, value, onChange, label }: {
   options: { key: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label: string;
 }) {
+  const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-border bg-subtle p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-xl bg-subtle p-1">
       {options.map((o) => (
         <button
           key={o.key}
@@ -85,11 +101,18 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
           aria-checked={value === o.key}
           onClick={() => onChange(o.key)}
           className={clsx(
-            "flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-sm transition-colors",
-            value === o.key ? "bg-surface font-medium shadow-sm" : "text-muted hover:text-ink",
+            "relative h-10 rounded-xl px-4 text-[15px] font-medium transition-colors",
+            value === o.key ? "text-ink" : "text-muted hover:text-ink",
           )}
         >
-          {o.label}
+          {value === o.key && (
+            <motion.span
+              layoutId={id}
+              className="absolute inset-0 rounded-lg bg-bg shadow-sm ring-1 ring-border"
+              transition={{ type: "spring", bounce: 0.15, duration: 0.4 }}
+            />
+          )}
+          <span className="relative flex items-center gap-1.5 whitespace-nowrap">{o.label}</span>
         </button>
       ))}
     </div>
@@ -104,7 +127,7 @@ export function Chips({ label, options, value, onChange }: {
     onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
   return (
     <fieldset>
-      <legend className="mb-1 text-xs font-medium text-muted">{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => {
           const on = value.includes(o.key);
@@ -115,8 +138,8 @@ export function Chips({ label, options, value, onChange }: {
               aria-pressed={on}
               onClick={() => toggle(o.key)}
               className={clsx(
-                "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
-                on ? "border-accent bg-accent/10 font-medium text-ink" : "border-border text-muted hover:text-ink",
+                "min-h-9 rounded-lg border px-3 py-1.5 text-sm transition-colors",
+                on ? "border-ink bg-ink font-medium text-bg" : "border-border hover:border-muted",
               )}
             >
               {o.label}
@@ -130,7 +153,7 @@ export function Chips({ label, options, value, onChange }: {
 
 export function Loading({ label = "Lade Daten …" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-10 text-sm text-muted">
+    <div className="flex items-center gap-2 py-16 text-base text-muted">
       <Loader2 size={16} className="animate-spin" aria-hidden /> {label}
     </div>
   );
@@ -138,45 +161,84 @@ export function Loading({ label = "Lade Daten …" }: { label?: string }) {
 
 export function ErrorBox({ error }: { error: Error }) {
   return (
-    <div role="alert" className="rounded-xl border border-over/40 bg-over/10 p-4 text-sm">
+    <div role="alert" className="my-8 rounded-2xl bg-over/10 p-5 text-base">
       <strong>Daten konnten nicht geladen werden.</strong> Läuft die API (<code>make api</code>)?
       <div className="mt-1 text-xs text-muted">{error.message}</div>
     </div>
   );
 }
 
-/** Right-hand slide-over panel; closes on Escape and on the backdrop. */
+/** Right-hand slide-over panel; closes on Escape and on the backdrop, focus stays inside. */
 export function Drawer({ open, onClose, title, children }: {
   open: boolean; onClose: () => void; title: ReactNode; children: ReactNode;
 }) {
+  const panel = useRef<HTMLElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const opener = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = Array.from(panel.current.querySelectorAll<HTMLElement>("a[href], button"));
+      const [first, last] = [items[0], items[items.length - 1]];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === panel.current)) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+      opener?.focus();
+    };
+  }, [open]);
   return (
-    <div className={clsx("fixed inset-0 z-40", !open && "pointer-events-none")} aria-hidden={!open}>
-      <div
-        className={clsx("absolute inset-0 bg-black/30 transition-opacity", open ? "opacity-100" : "opacity-0")}
-        onClick={onClose}
-      />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        className={clsx(
-          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-border bg-surface shadow-2xl transition-transform duration-200",
-          open ? "translate-x-0" : "translate-x-full",
-        )}
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-          <div className="min-w-0 flex-1">{title}</div>
-          <button type="button" aria-label="Schließen" onClick={onClose} className="rounded-md p-1.5 hover:bg-subtle">
-            <X size={18} />
-          </button>
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-40">
+          <motion.div
+            className="absolute inset-0 bg-black/50"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          />
+          <motion.aside
+            ref={panel}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Details zur Wohnung"
+            className="absolute inset-y-0 right-0 flex w-full max-w-2xl flex-col bg-bg outline-none border-l border-border"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+          >
+            <div className="flex items-start justify-between gap-3 p-5 sm:p-7 sm:pb-5">
+              <div className="min-w-0 flex-1">{title}</div>
+              <button
+                type="button"
+                aria-label="Schließen"
+                onClick={onClose}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface hover:bg-subtle"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 pb-10 sm:px-7">{children}</div>
+          </motion.aside>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
-      </aside>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

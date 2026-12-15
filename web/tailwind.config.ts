@@ -15,7 +15,6 @@ const config: Config = {
         border: token("border"),
         ink: token("ink"),
         muted: token("muted"),
-        accent: token("accent"),
         over: token("over"),
         unclear: token("unclear"),
         ok: token("ok"),

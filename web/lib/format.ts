@@ -2,7 +2,11 @@
 import type { Column } from "./types";
 
 const de = (digits: number) =>
-  new Intl.NumberFormat("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  new Intl.NumberFormat("de-DE", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: "negative", // no "-0"
+  });
 
 export const eur = (value: number | null | undefined, digits = 0) =>
   value === null || value === undefined ? "–" : `${de(digits).format(value)} €`;

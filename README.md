@@ -100,7 +100,8 @@ results: [docs/data_sources.md](docs/data_sources.md).
 7. **Analysis**: shares by district, LOR region, portal, landlord and category; hedonic model
    with spatial cross-validation and SHAP; asking rents 2011–2016 vs today.
 
-Details and limitations: [docs/methodology.md](docs/methodology.md). Every decision explained
+Details and limitations: [docs/methodology.md](docs/methodology.md). What each page of the
+website shows and how to read it: [docs/website_guide.md](docs/website_guide.md). Every decision explained
 with the alternatives we rejected (incl. why LightGBM): [docs/project_report.md](docs/project_report.md).
 
 | | | |

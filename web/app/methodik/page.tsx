@@ -10,8 +10,19 @@ export default function MethodsPage() {
   if (text.error) return <ErrorBox error={text.error} />;
   if (!text.data) return <Loading />;
   return (
-    <article className="prose-mc mx-auto max-w-3xl rounded-xl border border-border bg-surface p-6 sm:p-8">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text.data}</ReactMarkdown>
+    <article className="prose-mc mx-auto max-w-3xl pt-12">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          table: ({ node: _node, ...props }) => (
+            <div className="mb-6 overflow-x-auto rounded-2xl bg-surface p-2">
+              <table {...props} />
+            </div>
+          ),
+        }}
+      >
+        {text.data}
+      </ReactMarkdown>
     </article>
   );
 }
