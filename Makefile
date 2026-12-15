@@ -40,8 +40,8 @@ api:               ## JSON API for the web front end (http://localhost:8000/docs
 web:               ## Next.js front end (http://localhost:3000), needs `make api`
 	cd web && npm run dev
 
-cluster-app:       ## the app running on the cluster, live data: http://localhost:3000 (VPN)
-	kubectl port-forward service/mietcheck-web 3000:3000
+cluster-app:       ## the app running on the cluster, live data: http://localhost:3000 and :3001 (VPN)
+	kubectl port-forward service/mietcheck-web 3000:3000 3001:3001
 
 labels:            ## labelling / spot-check tool
 	$(PY)/streamlit run app/labeling.py

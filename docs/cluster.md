@@ -127,7 +127,7 @@ cycles (45 min) in which a portal started no search run. Every processing run wr
 
 `k8s/web-deployment.yml`: Deployment `mietcheck-web` (FastAPI + Next.js) on the processed data of
 the shared volume, always current without syncing. Open it with `make cluster-app` (VPN; a
-port-forward to http://localhost:3000). `scripts/deploy_code.sh` restarts it so it rebuilds from
+port-forward to http://localhost:3000 and, for version 2, http://localhost:3001). `scripts/deploy_code.sh` restarts it so it rebuilds from
 the new code (about 3 minutes).
 
 ## Copying results to the Mac

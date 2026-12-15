@@ -4,9 +4,9 @@ import clsx from "clsx";
 import { useEffect, useState } from "react";
 
 const PALETTES = [
+  { key: "gold", label: "Green, gold at night", colors: ["#9ecdba", "#ffc670", "#ffc670", "#18544a"] },
   { key: "dusk", label: "Dusk", colors: ["#92b2ec", "#f6b27a", "#10122e", "#2e408c"] },
   { key: "forest", label: "Forest", colors: ["#9ecdba", "#f0c88a", "#0a1e1c", "#18544a"] },
-  { key: "gold", label: "Green, gold at night", colors: ["#9ecdba", "#ffc670", "#ffc670", "#18544a"] },
   { key: "orange", label: "Orange", colors: ["#f8a862", "#ffe0b0", "#2a1208", "#a84812"] },
   { key: "blaze", label: "Strong orange", colors: ["#ff6e18", "#ffc670", "#240c04", "#a42802"] },
 ];
@@ -24,7 +24,7 @@ async function showIcon(key: string) {
 }
 
 export function PaletteSwitch() {
-  const [active, setActive] = useState("forest");
+  const [active, setActive] = useState("gold");
   useEffect(() => {
     const wanted = new URLSearchParams(location.search).get("palette") ?? localStorage.getItem("palette");
     if (PALETTES.some((p) => p.key === wanted)) setActive(wanted!);
