@@ -1,14 +1,12 @@
 "use client";
-// Draft only: compare the colour sets live. Remove once one is chosen (and keep its values in globals.css).
+// Two colour sets: green with golden cards at night (default) and plain green. The choice is kept
+// in localStorage and can be preset with ?palette=.
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 
 const PALETTES = [
   { key: "gold", label: "Green, gold at night", colors: ["#9ecdba", "#ffc670", "#ffc670", "#18544a"] },
-  { key: "dusk", label: "Dusk", colors: ["#92b2ec", "#f6b27a", "#10122e", "#2e408c"] },
-  { key: "forest", label: "Forest", colors: ["#9ecdba", "#f0c88a", "#0a1e1c", "#18544a"] },
-  { key: "orange", label: "Orange", colors: ["#f8a862", "#ffe0b0", "#2a1208", "#a84812"] },
-  { key: "blaze", label: "Strong orange", colors: ["#ff6e18", "#ffc670", "#240c04", "#a42802"] },
+  { key: "forest", label: "Green", colors: ["#9ecdba", "#f0c88a", "#0a1e1c", "#18544a"] },
 ];
 
 /** The browser icon in the active colours: app/icon.svg (Forest) with its colours swapped. */

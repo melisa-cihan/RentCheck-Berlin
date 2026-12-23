@@ -16,23 +16,6 @@
 /* Colour sets: hue (lit side), glow (edge of the light), deep (shadow), shade (dark side of a
    shape). Everything else is a neutral with a touch of the same hue. */
 :root,
-[data-palette="dusk"] {
-  --hue: 146 178 236;
-  --glow: 246 178 122;
-  --deep: 16 18 46;
-  --shade: 46 64 140;
-  --bg: 253 253 255;
-  --surface: 240 243 251;
-  --subtle: 224 230 244;
-  --border: 211 218 235;
-  --ink: 16 18 46;
-  --muted: 84 90 118;
-  --unclear: 117 125 147;
-  --ok: 46 64 140;
-  --cat-1: 46 64 140;
-  --cat-2: 199 116 57;
-  --cat-3: 124 138 170;
-}
 [data-palette="forest"] {
   --hue: 158 205 186;
   --glow: 240 200 138;
@@ -68,57 +51,6 @@
   --cat-2: 183 128 43;
   --cat-3: 116 143 134;
 }
-/* Orange sits close to the red of "over the limit": so "compliant" is teal here, and the unlit
-   windows are cream. */
-[data-palette="orange"] {
-  --hue: 248 168 98;
-  --glow: 255 224 176;
-  --deep: 42 18 8;
-  --shade: 168 72 18;
-  --pane: 255 224 176;
-  --bg: 255 253 250;
-  --surface: 252 243 233;
-  --subtle: 247 230 211;
-  --border: 238 216 192;
-  --ink: 42 18 8;
-  --muted: 116 88 70;
-  --unclear: 141 123 106;
-  --ok: 24 92 98;
-  --cat-1: 168 72 18;
-  --cat-2: 24 104 112;
-  --cat-3: 154 136 114;
-}
-[data-palette="blaze"] {
-  --hue: 255 110 24;
-  --glow: 255 198 112;
-  --deep: 36 12 4;
-  --shade: 164 40 2;
-  --pane: 255 214 150;
-  --bg: 255 253 250;
-  --surface: 255 241 230;
-  --subtle: 255 225 203;
-  --border: 246 208 182;
-  --ink: 36 12 4;
-  --muted: 116 88 70;
-  --unclear: 141 123 106;
-  --ok: 24 92 98;
-  --cat-1: 214 78 6;
-  --cat-2: 24 104 112;
-  --cat-3: 154 136 114;
-}
-.dark {
-  --bg: 11 12 28;
-  --surface: 22 24 48;
-  --subtle: 36 39 70;
-  --border: 50 54 90;
-  --ink: 236 239 250;
-  --muted: 166 174 204;
-  --unclear: 104 114 150;
-  --ok: 146 178 236;
-  --cat-1: 146 178 236;
-  --cat-2: 246 178 122;
-  --cat-3: 108 120 160;
-}
 .dark[data-palette="forest"] {
   --bg: 8 20 19;
   --surface: 16 34 32;
@@ -147,25 +79,6 @@
   --cat-1: 158 205 186;
   --cat-2: 255 198 112;
   --cat-3: 146 138 108;
-}
-
-.dark[data-palette="orange"],
-.dark[data-palette="blaze"] {
-  --bg: 24 12 7;
-  --surface: 40 23 15;
-  --subtle: 60 37 25;
-  --border: 80 52 36;
-  --ink: 252 242 232;
-  --muted: 206 180 160;
-  --unclear: 138 110 90;
-  --ok: 112 190 194;
-  --cat-1: 248 168 98;
-  --cat-2: 112 190 194;
-  --cat-3: 150 124 104;
-}
-
-.dark[data-palette="blaze"] {
-  --cat-1: 255 124 44;
 }
 
 /* The light: a lit field that turns warm at its edge and falls into the dark. */
@@ -199,6 +112,43 @@
     inset -3px 5px 9px -1px rgb(var(--glow)),
     inset 22px -24px 26px -10px rgb(var(--shade));
 }
+/* Green set by day: a richer header, because pale green looks flat on a white page. */
+[data-palette="forest"]:not(.dark) .scene {
+  --hue: 146 206 182;
+  --glow: 246 201 122;
+  --shade: 20 84 73;
+  background:
+    radial-gradient(50% 60% at 12% 0%, rgb(226 246 236 / 0.6), transparent 100%),
+    radial-gradient(
+      120% 150% at 18% 12%,
+      rgb(var(--hue)) 44%,
+      rgb(var(--glow)) 76%,
+      rgb(var(--shade)) 112%
+    );
+  box-shadow:
+    0 28px 56px -36px rgb(var(--shade) / 0.35),
+    20px 24px 60px -38px rgb(var(--glow) / 0.5);
+}
+[data-palette="forest"]:not(.dark) .solid {
+  background:
+    radial-gradient(circle at var(--light, 35% 25%), rgb(255 255 255 / 0.42), transparent 30%),
+    radial-gradient(
+      circle at var(--light, 35% 25%),
+      rgb(var(--hue)) 30%,
+      rgb(var(--glow)) 58%,
+      rgb(var(--deep)) 94%
+    );
+}
+@media (max-width: 639px) {
+  [data-palette="forest"]:not(.dark) .scene {
+    background: radial-gradient(
+      150% 170% at 10% 5%,
+      rgb(var(--hue)) 50%,
+      rgb(var(--glow)) 84%,
+      rgb(var(--shade)) 128%
+    );
+  }
+}
 /* Page colours behind the map. Only the surroundings: the area colours carry the data. */
 .map-glow {
   background:
@@ -213,12 +163,6 @@
     rgb(var(--surface));
 }
 
-/* Large accent box: dark by default, golden in "gold". */
-.panel {
-  background: rgb(var(--panel, var(--deep)));
-  color: rgb(var(--panel-ink, 255 255 255));
-}
-
 .dark[data-palette="gold"] .area-panel {
   background: rgb(var(--panel));
   color: rgb(var(--panel-ink));
@@ -231,54 +175,6 @@
 [data-palette="forest"]:not(.dark) body,
 [data-palette="gold"]:not(.dark) body {
   font-weight: 450;
-}
-
-/* The 100 flats: columns against the limit in "gold", the windows in the other colour sets. */
-html:not([data-palette="gold"]) .hundred,
-[data-palette="gold"] .facade {
-  display: none;
-}
-.hundred {
-  background:
-    radial-gradient(70% 90% at 100% 0%, rgb(var(--shade) / 0.75), transparent 100%),
-    #0a1e1c;
-}
-[data-status="likely_over"] { --tone: 255 128 100; }
-[data-status="uncertain"] { --tone: 255 198 112; }
-[data-status="likely_compliant"] { --tone: 158 205 186; }
-.hundred-key {
-  background: rgb(var(--tone));
-}
-/* Quiet up to the limit, full colour for the part above it. */
-.hundred-bar {
-  background: linear-gradient(
-    to top,
-    rgb(var(--tone) / 0.04),
-    rgb(var(--tone) / 0.42) min(var(--limit), 100%),
-    rgb(var(--tone)) min(var(--limit), 100%)
-  );
-  border-top: 2px solid rgb(var(--tone));
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 7ms), opacity 0.25s;
-}
-[data-on] .hundred-bar {
-  transform: none;
-}
-.hundred-line {
-  clip-path: inset(-3rem 100% -1px 0);
-  transition: clip-path 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.5s;
-}
-[data-on] .hundred-line {
-  clip-path: inset(-3rem 0 -1px 0);
-}
-.hundred-bar[data-active] {
-  background: rgb(var(--tone));
-}
-[data-focus="likely_over"] .hundred-bar:not([data-status="likely_over"]),
-[data-focus="uncertain"] .hundred-bar:not([data-status="uncertain"]),
-[data-focus="likely_compliant"] .hundred-bar:not([data-status="likely_compliant"]) {
-  opacity: 0.18;
 }
 
 /* Wider than the text column, with a small margin to the window. */

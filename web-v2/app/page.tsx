@@ -1,16 +1,13 @@
 "use client";
 import { Check } from "lucide-react";
-import Link from "next/link";
 import { DayColumns, StatusStack } from "@/components/charts";
-import { Facade, Pane, PaneDefs, toHundred } from "@/components/Facade";
-import { Hundred } from "@/components/Hundred";
 import { QuestionPanels } from "@/components/QuestionPanels";
 import { QuickCheck } from "@/components/QuickCheck";
 import { type Piece, Scene } from "@/components/Scene";
+import { Snapshot, toHundred } from "@/components/Snapshot";
 import { Card, ErrorBox, Loading, SectionTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { date, eur, num, pct } from "@/lib/format";
-import { STATUS_ORDER } from "@/lib/palette";
 import type { Status } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -64,58 +61,21 @@ export default function Home() {
         </div>
       </Scene>
 
-      <Hundred
+      <Snapshot
         counts={counts}
-        quantiles={s.ratio_quantiles}
         statusLabel={statusLabel}
+        figures={[
+          { value: eur(s.median_excess), text: "a month above the limit: the median of the flats that are likely over it" },
+          { value: `${num(s.median_ratio, 2)}×`, text: "the local comparative rent is what the median regular flat costs; 1.1× is generally allowed" },
+          { value: num(s.listings), text: `listings collected in ${num(s.days)} days, covering ${num(s.flats)} different flats` },
+        ]}
         note={
           <>
-            One column stands for one in 100 regular flats. Based on {num(s.assessed_regular)} assessable, unfurnished,
-            permanent flats. As of {date(s.last_update)}.
+            Based on {num(s.assessed_regular)} unfurnished, permanent flats that could be assessed. As of {date(s.last_update)}.
+            Exemptions are not visible in a listing.
           </>
         }
       />
-      <section className="facade wide mt-3 panel rounded-[2rem] py-14 sm:py-20">
-        <PaneDefs />
-        <div className="mx-auto max-w-[80rem] px-[var(--gutter)]">
-        <h2 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-[1.08]">
-          {counts.likely_over} out of 100 assessed flats are likely over the legal limit
-        </h2>
-        <div className="mt-12">
-          <Facade
-            counts={counts}
-            label={`Facade with 100 windows: ${STATUS_ORDER.map((c) => `${counts[c]} ${statusLabel[c]}`).join(", ")}`}
-          />
-        </div>
-        <div className="mt-6 flex flex-wrap gap-x-10 gap-y-3">
-          {STATUS_ORDER.map((c) => (
-            <Link key={c} href={`/explorer?category=regular&status=${c}`} className="group flex items-center gap-3 rounded">
-              <svg viewBox="-1 -1 36 58" className="h-8" aria-hidden><Pane status={c} /></svg>
-              <span className="tabular text-2xl font-semibold">{counts[c]}</span>
-              <span className="text-[15px] underline-offset-4 group-hover:underline">{statusLabel[c]}</span>
-            </Link>
-          ))}
-        </div>
-        <p className="mt-4 text-sm opacity-75">
-          One window stands for one in 100 regular flats. Based on {num(s.assessed_regular)} assessable, unfurnished,
-          permanent flats. As of {date(s.last_update)}.
-        </p>
-        </div>
-      </section>
-
-      <dl className="my-14 grid gap-8 border-y border-border py-10 sm:grid-cols-3">
-        {[
-          { value: eur(s.median_excess), text: "per month above the limit, median of the flats that are likely over it" },
-          { value: num(s.listings), text: `listings collected in ${num(s.days)} days, covering ${num(s.flats)} different flats` },
-          { value: `${num(s.median_ratio, 2)}×`, text: "the local comparative rent is what the median regular flat costs; 1.1× is allowed" },
-        ].map((k) => (
-          <div key={k.text} className="flex flex-col-reverse justify-end">
-            <dt className="mt-2 max-w-xs text-base text-muted">{k.text}</dt>
-            <dd className="tabular text-5xl font-semibold tracking-tight">{k.value}</dd>
-          </div>
-        ))}
-      </dl>
-
       <SectionTitle title="What the market shows" />
       <QuestionPanels />
 
