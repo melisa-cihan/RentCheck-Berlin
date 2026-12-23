@@ -21,9 +21,9 @@ interface Props {
 export function ListingTable({ rows, columns, meta, sort, order, onSort, onOpen }: Props) {
   const pinned = new Set(meta.pinned.map((c) => c.key));
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-      <table className="w-full border-collapse text-sm">
-        <thead className="bg-subtle text-left text-xs text-muted">
+    <div className="overflow-x-auto rounded-2xl border border-border p-2">
+      <table className="w-full border-collapse text-[15px]">
+        <thead className="text-left text-[13px] text-muted">
           <tr>
             {columns.map((c, i) => (
               <th
@@ -31,9 +31,9 @@ export function ListingTable({ rows, columns, meta, sort, order, onSort, onOpen 
                 scope="col"
                 aria-sort={sort === c.key ? (order === "asc" ? "ascending" : "descending") : undefined}
                 className={clsx(
-                  "whitespace-nowrap px-3 py-2 font-medium",
+                  "whitespace-nowrap px-3 py-3 font-medium",
                   NUMERIC.has(c.kind) && "text-right",
-                  pinned.has(c.key) && i === 0 && "sticky left-0 z-10 bg-subtle",
+                  pinned.has(c.key) && i === 0 && "sticky left-0 z-10 bg-bg",
                 )}
               >
                 {c.kind === "link" ? (
@@ -56,15 +56,15 @@ export function ListingTable({ rows, columns, meta, sort, order, onSort, onOpen 
               onClick={() => onOpen(row)}
               onKeyDown={(e) => e.key === "Enter" && onOpen(row)}
               tabIndex={0}
-              className="group cursor-pointer border-t border-border hover:bg-subtle/70 focus:bg-subtle/70 focus:outline-none"
+              className="group cursor-pointer border-t border-border/70 hover:bg-surface"
             >
               {columns.map((c, i) => (
                 <td
                   key={c.key}
                   className={clsx(
-                    "whitespace-nowrap px-3 py-2",
+                    "whitespace-nowrap px-3 py-3 first:rounded-l-xl last:rounded-r-xl",
                     NUMERIC.has(c.kind) && "tabular text-right",
-                    i === 0 && "sticky left-0 bg-surface group-hover:bg-subtle",
+                    i === 0 && "sticky left-0 bg-bg group-hover:bg-surface",
                     c.key === "title" && "max-w-[18rem] truncate",
                   )}
                   title={c.key === "title" ? String(row.title ?? "") : undefined}
@@ -89,8 +89,8 @@ function Cell({ column, row, meta }: { column: Column; row: Row; meta: Meta }) {
         target="_blank"
         rel="noreferrer"
         onClick={(e) => e.stopPropagation()}
-        className="inline-flex items-center gap-1 text-accent hover:underline"
-        aria-label="Inserat öffnen"
+        className="inline-flex items-center gap-1 text-ink hover:underline"
+        aria-label="Open listing"
       >
         {meta.value_labels.portal[row.portal]?.split(" ")[0] ?? row.portal} <ExternalLink size={12} />
       </a>

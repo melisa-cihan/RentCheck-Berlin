@@ -4,61 +4,133 @@
 
 /* Design tokens (RGB triplets for Tailwind alpha). Dark mode is its own set of steps. */
 :root {
-  --bg: 247 247 245;
-  --surface: 255 255 255;
-  --subtle: 240 240 237;
-  --border: 226 225 220;
-  --ink: 28 28 26;
-  --muted: 102 101 96;
-  --accent: 42 120 214;
-  --over: 208 59 59;
-  --unclear: 250 178 25;
-  --ok: 12 163 12;
+  --bg: 255 255 255;
+  --surface: 247 247 248;
+  --subtle: 236 236 239;
+  --border: 225 225 230;
+  --ink: 20 21 26;
+  --muted: 96 98 108;
+  --over: 201 52 44;
+  --unclear: 178 180 189;
+  --ok: 62 65 77;
+  --cat-1: 30 32 39;
+  --cat-2: 74 114 212;
+  --cat-3: 150 153 164;
+  --gutter: 1rem;
   color-scheme: light;
 }
 
 .dark {
-  --bg: 18 18 17;
-  --surface: 28 28 26;
-  --subtle: 38 38 36;
-  --border: 56 56 53;
-  --ink: 236 235 230;
-  --muted: 160 159 152;
-  --accent: 109 167 236;
-  --over: 232 96 92;
-  --unclear: 250 190 60;
-  --ok: 64 190 90;
+  --bg: 15 16 19;
+  --surface: 24 25 29;
+  --subtle: 38 39 45;
+  --border: 50 52 60;
+  --ink: 238 238 241;
+  --muted: 160 162 173;
+  --over: 232 88 79;
+  --unclear: 98 101 113;
+  --ok: 208 210 218;
+  --cat-1: 226 227 232;
+  --cat-2: 111 148 238;
+  --cat-3: 112 115 128;
   color-scheme: dark;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+
+html {
+  scroll-padding-top: 8.5rem;
 }
 
 body {
   background: rgb(var(--bg));
   color: rgb(var(--ink));
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
+.input {
+  @apply h-11 w-full rounded-lg border border-border bg-bg px-3 text-base outline-none transition-colors hover:border-muted focus:border-ink;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .maplibregl-popup-content {
-  background: rgb(var(--surface)) !important;
-  color: rgb(var(--ink));
-  border-radius: 10px !important;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18) !important;
-  padding: 10px 12px !important;
+  background: rgb(var(--ink)) !important;
+  color: rgb(var(--bg));
+  border-radius: 8px !important;
+  padding: 10px 14px !important;
+  font: inherit;
+  font-size: 13px;
 }
 .maplibregl-popup-tip {
   display: none;
 }
+.maplibregl-ctrl-group {
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+/* The map library brings white controls; they follow the theme here. */
+.maplibregl-ctrl-group,
+.maplibregl-ctrl-attrib {
+  background: rgb(var(--bg)) !important;
+  color: rgb(var(--ink)) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit !important;
+}
+.dark .maplibregl-ctrl-icon,
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
 
 /* Markdown (methodology) without the typography plugin. */
-.prose-mc h1 { @apply mb-4 text-2xl font-semibold; }
-.prose-mc h2 { @apply mb-2 mt-8 text-lg font-semibold; }
-.prose-mc p, .prose-mc ul, .prose-mc ol { @apply mb-3 text-sm leading-relaxed; }
+.prose-mc h1 { @apply mb-6 text-4xl font-semibold tracking-tight; }
+.prose-mc h2 { @apply mb-3 mt-12 text-2xl font-semibold tracking-tight; }
+.prose-mc h3 { @apply mb-2 mt-7 text-lg font-semibold; }
+.prose-mc p, .prose-mc ul, .prose-mc ol { @apply mb-4 text-base leading-relaxed; }
 .prose-mc ul { @apply list-disc pl-5; }
 .prose-mc ol { @apply list-decimal pl-5; }
-.prose-mc li { @apply mb-1; }
-.prose-mc code { @apply rounded bg-subtle px-1 py-0.5 text-xs; }
-.prose-mc table { @apply mb-4 w-full text-sm; }
-.prose-mc th, .prose-mc td { @apply border-b border-border px-2 py-1.5 text-left; }
-.prose-mc a { @apply text-accent underline; }
+.prose-mc li { @apply mb-1.5; }
+.prose-mc code { @apply rounded-md bg-subtle px-1.5 py-0.5 text-sm [overflow-wrap:anywhere]; }
+.prose-mc pre { @apply mb-4 overflow-x-auto rounded-2xl bg-surface p-4; }
+.prose-mc table { @apply w-full text-sm; }
+.prose-mc th, .prose-mc td { @apply border-b border-border px-3 py-2.5 text-left align-top; }
+.prose-mc a { @apply underline underline-offset-2; }
+
+/* The number fields have their own controls; the browser's spinner only shifts the digits. */
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}

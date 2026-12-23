@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 CAP_FACTOR = 1.10
@@ -136,6 +137,11 @@ EXCLUSION_LABEL = {
     "room in shared flat": "WG-Zimmer",
     "no net cold rent": "keine Nettokaltmiete",
     "no living area": "keine Wohnfläche",
+    "not in Berlin": "nicht in Berlin",
+}
+# Checked by hand: (portal, listing id) -> reason. Applied on loading, so it survives every sync.
+MANUAL_EXCLUSIONS = {
+    ("kleinanzeigen", "3563654793"): "not in Berlin",  # flat in Wrocław, price 190,000
 }
 VALUE_LABELS: dict[str, dict[str, str]] = {
     "prob_class": STATUS_LABEL,
@@ -201,6 +207,9 @@ def load_listings(path: Path) -> pd.DataFrame:
     # ImmoScout's placeholder for an unknown quarter/street
     for column in frame.columns.intersection(PLACEHOLDER_COLUMNS):
         frame[column] = frame[column].where(~frame[column].isin(PLACEHOLDERS))
+    for (portal, listing_id), reason in MANUAL_EXCLUSIONS.items():
+        row = (frame["portal"] == portal) & (frame["listing_id"].astype(str) == listing_id)
+        frame.loc[row, ["category", "exclusion_reason", "prob_class"]] = ["excluded", reason, None]
     frame["eur_m2"] = frame["rent_cold"] / frame["area_m2"]
     frame["ratio_p50"] = frame["eur_m2"] / frame["ovm_p50"]
     frame["excess_p50"] = (
@@ -250,6 +259,12 @@ def summary(frame: pd.DataFrame) -> dict[str, Any]:
         "share_over": float((regular["prob_class"] == "likely_over").mean()),
         "median_excess": float(over["excess_p50"].median()) if len(over) else None,
         "median_ratio": float(regular["ratio_p50"].median()) if len(regular) else None,
+        "ratio_quantiles": {
+            c: group["ratio_p50"].quantile(np.linspace(0.005, 0.995, 100)).round(3).tolist()
+            if len(group := regular[regular["prob_class"] == c].dropna(subset="ratio_p50"))
+            else []
+            for c in PROB_CLASSES
+        },
         "days": int((frame["last_seen"].max() - frame["first_seen"].min()).days + 1),
         "last_update": frame["last_seen"].max().isoformat(),
     }

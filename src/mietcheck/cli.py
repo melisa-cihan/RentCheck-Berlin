@@ -27,7 +27,7 @@ from mietcheck.settings import Settings, get_settings
 from mietcheck.storage.sqlite_repo import ListingRepository
 
 log = structlog.get_logger(__name__)
-app = typer.Typer(help="MietCheck Berlin pipeline.", no_args_is_help=True)
+app = typer.Typer(help="RentCheck Berlin pipeline.", no_args_is_help=True)
 reference_app = typer.Typer(help="Official reference data.", no_args_is_help=True)
 app.add_typer(reference_app, name="reference")
 geo_app = typer.Typer(help="Geodata: Wohnlage addresses and boundaries.", no_args_is_help=True)

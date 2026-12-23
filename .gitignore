@@ -21,6 +21,11 @@ data/historic/
 *.sqlite
 *.db
 
+# Front ends: dependencies and builds
+node_modules/
+.next/
+*.tsbuildinfo
+
 # OS / editors
 .DS_Store
 .idea/

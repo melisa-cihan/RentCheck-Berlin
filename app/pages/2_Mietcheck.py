@@ -97,7 +97,7 @@ if submitted:
         )
     elif check.verdict == "definitely_compliant":
         st.success("🟢 Zulässig – auch im ungünstigsten Fall für den Vermieter.")
-    else:
+    elif check.verdict == "possibly_over":
         st.warning(
             f"🟡 Möglicherweise über der Grenze (Wahrscheinlichkeit ca. "
             f"{p_over:.0%}). Genauere Angaben zu den Merkmalen engen die Spanne ein."

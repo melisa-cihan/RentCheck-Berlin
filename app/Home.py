@@ -1,4 +1,4 @@
-"""MietCheck Berlin – overview. Run: ``streamlit run app/Home.py``."""
+"""RentCheck Berlin – overview. Run: ``streamlit run app/Home.py``."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import streamlit as st
 from common import CATEGORY_LABEL, STATUS, STATUS_LABEL, assessed, fmt_eur, listings, page
 
 page("Überblick")
-st.title("MietCheck Berlin")
+st.title("RentCheck Berlin")
 st.caption(
     "Wie weit liegen Berliner Angebotsmieten über der Mietpreisbremse? "
     "Berliner Mietspiegel 2026 · eigene Erhebung · keine Rechtsberatung."

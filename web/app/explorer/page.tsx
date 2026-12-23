@@ -17,7 +17,7 @@ import { useApi } from "@/lib/useApi";
 
 const LIST_KEYS = ["portal", "category", "status", "bezirk"] as const;
 const RANGE_KEYS = ["area_min", "area_max", "rooms_min", "rooms_max"] as const;
-const ALL = "Alle Spalten";
+const ALL = "All columns";
 const PAGE_SIZES = [25, 50, 100];
 
 export default function ExplorerPage() {
@@ -89,44 +89,59 @@ function ExplorerView({ meta }: { meta: Meta }) {
   return (
     <>
       <PageHeader
-        title="Explorer"
-        lead="Alle bewerteten Wohnungen (eine Zeile je Wohnung nach Dublettenabgleich). Zeile oder Karte anklicken für alle Angaben."
+        title="Look up every single flat"
+        lead="All assessed flats, each listed once. Click one to see how its assessment came about."
       >
         <a
           href={`/api/listings.csv${queryString({ ...filters, sort, order })}`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-sm hover:border-accent"
+          className="inline-flex h-12 items-center gap-2 rounded-lg border border-border px-5 font-medium hover:border-ink"
         >
-          <Download size={14} /> CSV
+          <Download size={18} /> Download CSV
         </a>
       </PageHeader>
 
       <Filters meta={meta} url={url} />
 
-      <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="tabular font-medium">{num(total)} Wohnungen</span>
-          {result.data &&
-            STATUS_ORDER.map((s) => (
-              <span key={s} className="tabular inline-flex items-center gap-1.5 text-xs text-muted">
-                <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[s] }} aria-hidden />
-                {meta.value_labels.prob_class[s]}: {num(result.data!.status_counts[s])}
-              </span>
-            ))}
+          <h2 className="tabular text-3xl font-semibold tracking-tight">{num(total)} flats</h2>
         </div>
         <Segmented
-          label="Ansicht"
+          label="View"
           value={view}
           onChange={(v) => url.set({ view: v }, false)}
           options={[
-            { key: "table", label: <><Table2 size={14} /> Tabelle</> },
-            { key: "cards", label: <><LayoutGrid size={14} /> Karten</> },
+            { key: "table", label: <><Table2 size={14} /> Table</> },
+            { key: "cards", label: <><LayoutGrid size={14} /> Cards</> },
           ]}
         />
       </div>
 
+      {result.data && total > 0 && (
+        <div className="mb-6">
+          <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+            {STATUS_ORDER.map((s) => (
+              <div
+                key={s}
+                className="transition-[flex-grow] duration-500"
+                style={{ flexGrow: result.data!.status_counts[s], flexBasis: 0, background: STATUS_COLOR[s] }}
+              />
+            ))}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
+            {STATUS_ORDER.map((s) => (
+              <span key={s} className="tabular inline-flex items-center gap-2">
+                <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR[s] }} aria-hidden />
+                <strong>{num(result.data!.status_counts[s])}</strong> {meta.value_labels.prob_class[s]}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {view === "table" && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Spaltengruppe">
-          <span className="mr-1 text-xs text-muted">Spalten:</span>
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Column group">
+          <span className="mr-1 text-[15px] font-medium">Columns</span>
           {[...Object.keys(meta.groups), ALL].map((g) => (
             <button
               key={g}
@@ -135,7 +150,7 @@ function ExplorerView({ meta }: { meta: Meta }) {
               aria-selected={group === g}
               onClick={() => url.set({ group: g }, false)}
               className={clsx(
-                "rounded-md px-2.5 py-1 text-sm transition-colors",
+                "min-h-9 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                 group === g ? "bg-ink text-bg" : "text-muted hover:bg-subtle hover:text-ink",
               )}
             >
@@ -150,8 +165,8 @@ function ExplorerView({ meta }: { meta: Meta }) {
       {result.data && (
         <div className={clsx("transition-opacity", result.loading && "opacity-50")}>
           {result.data.rows.length === 0 ? (
-            <p className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
-              Keine Wohnungen für diese Filter.
+            <p className="rounded-2xl bg-surface p-12 text-center text-base text-muted">
+              No flats match these filters.
             </p>
           ) : view === "table" ? (
             <ListingTable rows={result.data.rows} columns={columns} meta={meta} sort={sort} order={order} onSort={onSort} onOpen={setOpen} />
@@ -163,11 +178,11 @@ function ExplorerView({ meta }: { meta: Meta }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <label className="flex items-center gap-2 text-muted">
-          pro Seite
+          per page
           <select
             value={size}
             onChange={(e) => url.set({ size: e.target.value })}
-            className="rounded-md border border-border bg-surface px-2 py-1 text-ink"
+            className="h-11 rounded-xl border border-border bg-bg px-3 text-ink"
           >
             {PAGE_SIZES.map((s) => (
               <option key={s}>{s}</option>
@@ -179,18 +194,18 @@ function ExplorerView({ meta }: { meta: Meta }) {
             type="button"
             disabled={page <= 1}
             onClick={() => url.set({ page: page - 1 }, false)}
-            className="rounded-md border border-border p-1.5 disabled:opacity-40"
-            aria-label="vorige Seite"
+            className="grid h-11 w-11 place-items-center rounded-full bg-surface hover:bg-subtle disabled:opacity-40"
+            aria-label="previous page"
           >
             <ChevronLeft size={16} />
           </button>
-          <span className="tabular">Seite {page} von {pages}</span>
+          <span className="tabular">Page {page} of {pages}</span>
           <button
             type="button"
             disabled={page >= pages}
             onClick={() => url.set({ page: page + 1 }, false)}
-            className="rounded-md border border-border p-1.5 disabled:opacity-40"
-            aria-label="nächste Seite"
+            className="grid h-11 w-11 place-items-center rounded-full bg-surface hover:bg-subtle disabled:opacity-40"
+            aria-label="next page"
           >
             <ChevronRight size={16} />
           </button>
@@ -211,20 +226,20 @@ function Filters({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrlState
   }, [text]);
   const active = [...LIST_KEYS, ...RANGE_KEYS, "q"].some((k) => url.params.has(k));
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
+    <div className="space-y-6 rounded-2xl border border-border p-5 sm:p-7">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="relative min-w-[14rem] flex-1">
-          <Search size={15} className="absolute left-2.5 top-2.5 text-muted" aria-hidden />
+        <label className="relative min-w-[min(100%,16rem)] flex-1">
+          <Search size={18} className="absolute left-3.5 top-3.5 text-muted" aria-hidden />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Straße, PLZ, Ortsteil oder Titel"
-            aria-label="Suche"
-            className="w-full rounded-md border border-border bg-bg py-1.5 pl-8 pr-3 text-sm outline-none focus:border-accent"
+            placeholder="Street, postcode, quarter or title"
+            aria-label="Search"
+            className="input !pl-10"
           />
         </label>
-        <Range label="Fläche m²" min="area_min" max="area_max" url={url} />
-        <Range label="Zimmer" min="rooms_min" max="rooms_max" url={url} step={0.5} />
+        <Range label="Area m²" min="area_min" max="area_max" url={url} />
+        <Range label="Rooms" min="rooms_min" max="rooms_max" url={url} step={0.5} />
         {active && (
           <button
             type="button"
@@ -232,15 +247,15 @@ function Filters({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrlState
               setText("");
               url.set(Object.fromEntries([...LIST_KEYS, ...RANGE_KEYS, "q"].map((k) => [k, undefined])));
             }}
-            className="text-sm text-accent hover:underline"
+            className="h-11 px-2 text-[15px] font-medium text-ink hover:underline"
           >
-            Filter zurücksetzen
+            Reset filters
           </button>
         )}
       </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <Chips label="Einordnung" options={meta.status} value={url.getAll("status")} onChange={(v) => url.set({ status: v })} />
-        <Chips label="Kategorie" options={meta.categories} value={url.getAll("category")} onChange={(v) => url.set({ category: v })} />
+      <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+        <Chips label="Class" options={meta.status} value={url.getAll("status")} onChange={(v) => url.set({ status: v })} />
+        <Chips label="Category" options={meta.categories} value={url.getAll("category")} onChange={(v) => url.set({ category: v })} />
         <Chips label="Portal" options={meta.portals} value={url.getAll("portal")} onChange={(v) => url.set({ portal: v })} />
         <BezirkSelect meta={meta} url={url} />
       </div>
@@ -262,13 +277,13 @@ function Range({ label, min, max, url, step = 1 }: {
       aria-label={`${label} ${placeholder}`}
       onBlur={(e) => e.target.value !== url.get(key) && url.set({ [key]: e.target.value || undefined })}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-      className="tabular w-16 rounded-md border border-border bg-bg px-2 py-1.5 text-sm outline-none focus:border-accent"
+      className="input tabular !w-20 !px-2.5"
     />
   );
   return (
     <div className="flex items-center gap-1.5 text-sm">
-      <span className="text-xs text-muted">{label}</span>
-      {input(min, "von")}–{input(max, "bis")}
+      <span className="mr-1 font-medium">{label}</span>
+      {input(min, "from")}–{input(max, "to")}
     </div>
   );
 }
@@ -277,13 +292,13 @@ function BezirkSelect({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrl
   const chosen = url.getAll("bezirk");
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-muted">Bezirk</span>
+      <span className="mb-1.5 block text-sm font-medium">District</span>
       <select
         value=""
         onChange={(e) => e.target.value && url.set({ bezirk: [...chosen, e.target.value] })}
-        className="w-full rounded-md border border-border bg-bg px-2 py-1 text-sm"
+        className="input"
       >
-        <option value="">{chosen.length ? "weiteren Bezirk hinzufügen …" : "alle Bezirke"}</option>
+        <option value="">{chosen.length ? "add another district …" : "all districts"}</option>
         {meta.bezirke.filter((b) => !chosen.includes(b)).map((b) => (
           <option key={b}>{b}</option>
         ))}
@@ -295,8 +310,8 @@ function BezirkSelect({ meta, url }: { meta: Meta; url: ReturnType<typeof useUrl
               key={b}
               type="button"
               onClick={() => url.set({ bezirk: chosen.filter((x) => x !== b) })}
-              className="rounded-full bg-accent/10 px-2 py-0.5 text-xs hover:bg-accent/20"
-              aria-label={`${b} entfernen`}
+              className="min-h-9 rounded-lg bg-ink px-3.5 text-sm font-medium text-bg hover:opacity-85"
+              aria-label={`Remove ${b}`}
             >
               {b} ×
             </button>

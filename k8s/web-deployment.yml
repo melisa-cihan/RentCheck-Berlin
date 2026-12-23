@@ -1,7 +1,7 @@
 # The app on the cluster: FastAPI + Next.js on the processed data of the shared volume, always
 # current without syncing. Open with `make cluster-app` (port-forward, VPN required) and
-# http://localhost:3000. Both containers start from the code that scripts/deploy_code.sh copies
-# to /backup/app; the web container builds the app on start (about 2 minutes).
+# http://localhost:3000 (web/) or http://localhost:3001 (web-v2/). All containers start from the code that scripts/deploy_code.sh copies
+# to /backup/app; the web containers build the apps on start (about 2 minutes).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -77,6 +77,34 @@ spec:
             limits: {cpu: "2", memory: 3Gi}
           volumeMounts:
             - {name: backup, mountPath: /backup, readOnly: false}
+        - name: web-v2
+          image: node:20-slim
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              # copy the sources only: build output on CephFS would make the copy take very long
+              mkdir -p /srv/web-v2 && cd /backup/app/web-v2
+              tar cf - --exclude ./node_modules --exclude ./.next . | tar xf - -C /srv/web-v2
+              cd /srv/web-v2
+              # npm cache in the container: thousands of small files are slow on CephFS
+              npm ci --no-audit --no-fund --cache /tmp/npm-cache
+              NEXT_TELEMETRY_DISABLED=1 npm run build
+              exec npx next start -p 3001
+          env:
+            - {name: API_URL, value: "http://127.0.0.1:8000"}
+            - {name: NEXT_TELEMETRY_DISABLED, value: "1"}
+          ports:
+            - {name: web-v2, containerPort: 3001}
+          readinessProbe:
+            httpGet: {path: /, port: 3001}
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: backup, mountPath: /backup, readOnly: false}
       volumes:
         - name: backup
           persistentVolumeClaim: {claimName: mietcheck-backup}
@@ -90,4 +118,5 @@ spec:
   selector: {app: mietcheck, role: web}
   ports:
     - {name: web, port: 3000, targetPort: 3000}
+    - {name: web-v2, port: 3001, targetPort: 3001}
     - {name: api, port: 8000, targetPort: 8000}

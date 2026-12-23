@@ -19,7 +19,7 @@ SAMPLE = ROOT / "data" / "labels" / "sample.parquet"
 OPTIONS = ["nicht erwähnt", "ja", "nein"]
 STORED = {"nicht erwähnt": "", "ja": "ja", "nein": "nein"}
 
-st.set_page_config(page_title="MietCheck – Labelling", layout="wide")
+st.set_page_config(page_title="RentCheck – Labelling", layout="wide")
 st.title("Labelling – Merkmale aus Anzeigentexten")
 
 if not SAMPLE.exists():

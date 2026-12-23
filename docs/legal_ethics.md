@@ -40,10 +40,10 @@ advice and does not make claims about individual landlords.
 
 ## Interpretation of results
 
-- An asking rent above the cap is **not** proof of an unlawful rent. Unobservable exemptions
+- An asking rent above the limit is **not** proof of an unlawful rent. Unobservable exemptions
   apply: previous rent (§ 556e BGB), comprehensive modernisation, new build first let after
   1 October 2014 (§ 556f BGB), furniture surcharges, temporary use (§ 549 (2) BGB). The app
-  therefore speaks of *likely* over the cap and shows the uncertainty.
+  therefore speaks of *likely* over the limit and shows the uncertainty.
 - "Wucher-Schwelle" (> 150 %) is a price threshold only; rent usury (§ 291 StGB) additionally
   requires exploiting a predicament, which listings cannot show.
 - Listings are not concluded leases. Expensive flats may stay online longer (selection bias);

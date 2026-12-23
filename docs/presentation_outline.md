@@ -8,12 +8,12 @@ history`, then read `data/processed/*.json`). The lecturer plays a customer from
 
 | # | Min | Slide / demo | Message | Source in the repo |
 |---|---|---|---|---|
-| 1 | 0:00–1:00 | **Hook**: one real listing (anonymised): Charlottenburg, Altbau 1914, 92 m², 1,980 € net cold. Legal maximum under the Mietpreisbremse: about 1,315 €. | 665 € a month over the cap – and nobody checks. | Explorer → detail drawer |
+| 1 | 0:00–1:00 | **Hook**: one real listing (anonymised): Charlottenburg, Altbau 1914, 92 m², 1,980 € net cold. Legal maximum under the Mietpreisbremse: about 1,315 €. | 665 € a month over the limit – and nobody checks. | Explorer → detail drawer |
 | 2 | 1:00–2:00 | Problem & customer | The Mietpreisbremse only works if someone compares asking rents with the Mietspiegel; tenants rarely do, the city has no overview. Urban tech: open city data + scraping + law as code. | `docs/methodology.md` §1 |
 | 3 | 2:00–4:00 | **Data acquisition** | Own collection on the BHT cluster since 17 Oct (ImmoScout mobile API, Kleinanzeigen, inberlinwohnen; Immowelt/WG-Gesucht blocked → documented). 15-min cadence, hourly backups, 3-hourly processing. 125,000 historic listings from the Wayback Machine. Official geodata: 400,505 addresses → Wohnlage. Mietspiegel PDF parsed. | `docs/data_sources.md`, `docs/cluster.md` |
 | 4 | 4:00–6:00 | **Engine + uncertainty** (methodological core) | Mietspiegel 2026 as code (189 cells, Orientierungshilfe with 5 groups). Listings never state all ~90 features → strict interval (proof) and Monte-Carlo estimate (realistic). Validated: 24/24 cells identical with the official online query. | `docs/validation.md`, §2 of methodology |
 | 5 | 6:00–7:00 | **Extraction evaluation** | Regex vs LLM (Qwen2.5-14B on the BHT GPUs): micro-F1 0.55 → 0.83 on 300 listings, 46 features; reference labelled by a 72B model and reviewed (174 corrections). | `docs/extraction_eval.md` |
-| 6 | 7:00–9:30 | **Findings** | 72 % of 1,194 regular flats likely over the cap, median 1.41× the comparative rent, median 409 €/month too much. Furnished: 93 % over (1.79×). State-owned landlords: 29 % vs 74 % commercial. Asking rents 8.93 €/m² (2015) → 20.09 €/m² (2026), +125 %, in every district – while the Mietspiegel rose only +8.2 % from 2024 to 2026 for the same flats. | Insights page, map |
+| 6 | 7:00–9:30 | **Findings** | 72 % of 1,194 regular flats likely over the limit, median 1.41× the comparative rent, median 409 €/month too much. Furnished: 93 % over (1.79×). State-owned landlords: 29 % vs 74 % commercial. Asking rents 8.93 €/m² (2015) → 20.09 €/m² (2026), +125 %, in every district – while the Mietspiegel rose only +8.2 % from 2024 to 2026 for the same flats. | Insights page, map |
 | 7 | 9:30–11:00 | **ML + SHAP** | Gradient boosting with spatial CV by district: R² 0.32 vs 0.19 linear (random CV would claim 0.43 → leakage). Drivers beyond the Mietspiegel: first occupancy (+0.3–0.4 ratio points), construction year, centrality, fitted kitchen. | Insights → "Was treibt die Überschreitung?" |
 | 8 | 11:00–13:30 | **Live demo** | (1) Mietcheck with the example address, (2) map Bezirk ↔ Bezirksregion, (3) explorer: filter "möbliert", open a listing, show features and duplicates. | Next.js app (Streamlit as fallback) |
 | 9 | 13:30–14:30 | Limitations & ethics | Offers ≠ leases, unobservable exemptions, selection bias; public data only, no bot-protection workarounds, no personal data. | `docs/legal_ethics.md` |
@@ -25,7 +25,7 @@ history`, then read `data/processed/*.json`). The lecturer plays a customer from
    projector). Fallback: `make app` (Streamlit), screenshots in the slides.
 2. **Mietcheck**: Holzmannstraße 10, 12099 · 60 m² · 1910 · 950 € → "über der Grenze, mindestens
    168 €/Monat". Tick two features (e.g. Einbauküche, Parkett) → the range moves. Point at the
-   rent scale: strict range, 80 % band, cap line.
+   rent scale: strict range, 80 % band, limit line.
 3. **Karte**: Bezirke → switch to Bezirksregionen → click Friedrichshain-Kreuzberg → "Wohnungen
    im Explorer".
 4. **Explorer**: category "nur möbliert", sort by P(über Grenze); open a listing → features read

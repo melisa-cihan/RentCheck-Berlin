@@ -2,7 +2,7 @@
 // Hand-built charts (no chart library): thin marks, 2px gaps, recessive grid, hover tooltips,
 // legends with labels so identity never depends on colour alone.
 import { type ReactNode, useRef, useState } from "react";
-import { num, pct } from "@/lib/format";
+import { date, num, pct } from "@/lib/format";
 import { CATEGORICAL, STATUS_COLOR, STATUS_ORDER } from "@/lib/palette";
 import type { GroupStat, Status, Summary } from "@/lib/types";
 
@@ -21,7 +21,7 @@ function useTip() {
   };
   const node = tip && (
     <div
-      className="pointer-events-none absolute z-10 max-w-xs -translate-x-1/2 -translate-y-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs shadow-lg"
+      className="pointer-events-none absolute z-10 max-w-xs -translate-x-1/2 -translate-y-full rounded-xl bg-ink px-3 py-2 text-[13px] text-bg"
       style={{ left: tip.x, top: tip.y - 10 }}
     >
       {tip.content}
@@ -32,10 +32,10 @@ function useTip() {
 
 export function Legend({ items }: { items: { label: string; color: string }[] }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted">
       {items.map((i) => (
         <span key={i.label} className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: i.color }} aria-hidden />
+          <span className="h-3 w-3 rounded" style={{ background: i.color }} aria-hidden />
           {i.label}
         </span>
       ))}
@@ -50,16 +50,16 @@ export function StatusStack({ rows, statusLabel }: {
   const t = useTip();
   return (
     <div ref={t.ref} className="relative" onMouseLeave={t.hide}>
-      <div className="space-y-3">
+      <div className="space-y-4">
         {rows.map((row) => {
           const total = STATUS_ORDER.reduce((s, c) => s + row.n[c], 0);
           return (
-            <div key={row.key} className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3 text-sm sm:grid-cols-[11rem_1fr_3.5rem]">
+            <div key={row.key} className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3 text-[15px] sm:grid-cols-[11rem_1fr_3.5rem]">
               <div className="truncate" title={row.label}>
                 {row.label}
-                <div className="tabular text-xs text-muted">{num(total)} Wohnungen</div>
+                <div className="tabular text-[13px] text-muted">{num(total)} flats</div>
               </div>
-              <div className="flex h-6 gap-0.5 overflow-hidden rounded">
+              <div className="flex h-6 gap-0.5 overflow-hidden rounded-md">
                 {total === 0 && <div className="flex-1 rounded bg-subtle" />}
                 {STATUS_ORDER.map((c) =>
                   row.n[c] > 0 ? (
@@ -72,7 +72,7 @@ export function StatusStack({ rows, statusLabel }: {
                           <>
                             <strong>{row.label}</strong> · {statusLabel[c]}
                             <br />
-                            {pct(row.share[c])} ({num(row.n[c])} Wohnungen)
+                            {pct(row.share[c])} ({num(row.n[c])} flats)
                           </>
                         ))
                       }
@@ -80,7 +80,7 @@ export function StatusStack({ rows, statusLabel }: {
                   ) : null,
                 )}
               </div>
-              <div className="tabular text-right font-medium">{total ? pct(row.share.likely_over) : "–"}</div>
+              <div className="tabular text-right text-lg font-semibold tracking-tight">{total ? pct(row.share.likely_over) : "–"}</div>
             </div>
           );
         })}
@@ -93,33 +93,33 @@ export function StatusStack({ rows, statusLabel }: {
   );
 }
 
-/** Horizontal bars: share of flats likely over the cap per group. */
+/** Horizontal bars: share of flats likely over the limit per group. */
 export function ShareBars({ rows, color = CATEGORICAL[0] }: { rows: GroupStat[]; color?: string }) {
   const t = useTip();
-  if (!rows.length) return <p className="text-sm text-muted">Noch zu wenige Wohnungen.</p>;
+  if (!rows.length) return <p className="text-sm text-muted">Not enough flats yet.</p>;
   return (
-    <div ref={t.ref} className="relative space-y-2" onMouseLeave={t.hide}>
+    <div ref={t.ref} className="relative space-y-2.5" onMouseLeave={t.hide}>
       {rows.map((r) => (
         <div
           key={r.key}
-          className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-3 text-sm"
+          className="grid grid-cols-[minmax(0,8rem)_1fr_3rem] sm:grid-cols-[minmax(0,13rem)_1fr_3.5rem] items-center gap-3 text-[15px]"
           onMouseMove={(e) =>
             t.show(e, (
               <>
                 <strong>{r.label}</strong>
                 <br />
-                {pct(r.share)} wahrscheinlich über Grenze
+                {pct(r.share)} likely over the limit
                 <br />
-                Median {num(r.ratio, 2)}× Vergleichsmiete · {num(r.n)} Wohnungen
+                Median {num(r.ratio, 2)}× comparative rent · {num(r.n)} flats
               </>
             ))
           }
         >
           <div className="truncate" title={r.label}>{r.label}</div>
-          <div className="h-4 rounded-r bg-subtle">
-            <div className="h-full rounded-r" style={{ width: `${(r.share ?? 0) * 100}%`, background: color }} />
+          <div className="h-2.5 rounded-full bg-subtle">
+            <div className="h-full rounded-full" style={{ width: `${(r.share ?? 0) * 100}%`, background: color }} />
           </div>
-          <div className="tabular text-right text-xs">{pct(r.share)}</div>
+          <div className="tabular text-right font-semibold">{pct(r.share)}</div>
         </div>
       ))}
       {t.node}
@@ -133,7 +133,7 @@ export function DayColumns({ rows }: { rows: { date: string; n: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.n));
   return (
     <div ref={t.ref} className="relative" onMouseLeave={t.hide}>
-      <div className="flex h-40 items-end gap-0.5 border-b border-border">
+      <div className="flex h-56 items-end gap-0.5 border-b border-border">
         {rows.map((r) => (
           <div
             key={r.date}
@@ -141,7 +141,7 @@ export function DayColumns({ rows }: { rows: { date: string; n: number }[] }) {
             onMouseMove={(e) =>
               t.show(e, (
                 <>
-                  {new Date(r.date).toLocaleDateString("de-DE")}: <strong>{num(r.n)}</strong> neue Wohnungen
+                  {date(r.date)}: <strong>{num(r.n)}</strong> new flats
                 </>
               ))
             }
@@ -150,9 +150,9 @@ export function DayColumns({ rows }: { rows: { date: string; n: number }[] }) {
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-muted">
-        <span>{rows[0] && new Date(rows[0].date).toLocaleDateString("de-DE")}</span>
-        <span>{rows.at(-1) && new Date(rows.at(-1)!.date).toLocaleDateString("de-DE")}</span>
+      <div className="mt-2 flex justify-between text-[13px] text-muted">
+        <span>{rows[0] && date(rows[0].date)}</span>
+        <span>{rows.at(-1) && date(rows.at(-1)!.date)}</span>
       </div>
       {t.node}
     </div>
@@ -181,11 +181,11 @@ export function Histogram({ edges, series, marks }: {
   const ticks = [0, 1, 2, 3, 4].filter((v) => v >= x0 && v <= x1);
   return (
     <div ref={t.ref} className="relative" onMouseLeave={t.hide}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Verteilung Miete zu Vergleichsmiete">
+      <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[44rem]" role="img" aria-label="Distribution of rent to comparative rent">
         {[0.5, 1].map((f) => (
           <g key={f}>
             <line x1={pad.l} x2={W - pad.r} y1={sy(max * f)} y2={sy(max * f)} stroke="rgb(var(--border))" />
-            <text x={pad.l - 6} y={sy(max * f) + 4} fontSize={12} textAnchor="end" fill="rgb(var(--muted))">
+            <text x={pad.l - 6} y={sy(max * f) + 4} fontSize={14} textAnchor="end" fill="rgb(var(--muted))">
               {pct(max * f)}
             </text>
           </g>
@@ -193,15 +193,15 @@ export function Histogram({ edges, series, marks }: {
         {marks.map((m, i) => (
           <g key={m.label}>
             <line x1={sx(m.x)} x2={sx(m.x)} y1={pad.t - 18 + i * 16} y2={H - pad.b} stroke="rgb(var(--muted))" strokeDasharray="4 3" />
-            <text x={sx(m.x) + 5} y={pad.t - 22 + i * 16 + 12} fontSize={12} fill="rgb(var(--muted))">{m.label}</text>
+            <text x={sx(m.x) + 5} y={pad.t - 22 + i * 16 + 12} fontSize={14} fill="rgb(var(--muted))">{m.label}</text>
           </g>
         ))}
         {series.map((s, si) => (
-          <path key={s.label} d={step(shares[si])} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" />
+          <path key={s.label} d={step(shares[si])} fill="none" stroke={s.color} strokeWidth={2.5} strokeLinejoin="round" />
         ))}
         <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="rgb(var(--border))" />
         {ticks.map((v) => (
-          <text key={v} x={sx(v)} y={H - 8} fontSize={12} textAnchor={v === x1 ? "end" : "middle"} fill="rgb(var(--muted))">
+          <text key={v} x={sx(v)} y={H - 8} fontSize={14} textAnchor={v === x1 ? "end" : "middle"} fill="rgb(var(--muted))">
             {v === 4 ? "≥ 4×" : `${v}×`}
           </text>
         ))}
@@ -217,7 +217,7 @@ export function Histogram({ edges, series, marks }: {
             onMouseMove={(ev) =>
               t.show(ev, (
                 <>
-                  <strong>{num(e, 1)}–{num(edges[i + 1], 1)}× Vergleichsmiete</strong>
+                  <strong>{num(e, 1)}–{num(edges[i + 1], 1)}× comparative rent</strong>
                   {series.map((s, si) => (
                     <div key={s.label} className="flex items-center gap-1.5">
                       <span className="h-0.5 w-3" style={{ background: s.color }} />
@@ -229,7 +229,7 @@ export function Histogram({ edges, series, marks }: {
             }
           />
         ))}
-      </svg>
+      </svg></div>
       <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
       {t.node}
     </div>
@@ -244,14 +244,14 @@ export function ValueBars({ rows, format, color = CATEGORICAL[0] }: {
 }) {
   const max = Math.max(...rows.map((r) => r.value), 1e-9);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2.5">
       {rows.map((r) => (
-        <div key={r.key} className="grid grid-cols-[minmax(0,10rem)_1fr_3.5rem] items-center gap-3 text-sm">
+        <div key={r.key} className="grid grid-cols-[minmax(0,8rem)_1fr_3.5rem] sm:grid-cols-[minmax(0,14rem)_1fr_4rem] items-center gap-3 text-[15px]">
           <div className="truncate" title={r.label}>{r.label}</div>
-          <div className="h-3.5 rounded-r bg-subtle">
-            <div className="h-full rounded-r" style={{ width: `${(r.value / max) * 100}%`, background: color }} />
+          <div className="h-2.5 rounded-full bg-subtle">
+            <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: color }} />
           </div>
-          <div className="tabular text-right text-xs">{format(r.value)}</div>
+          <div className="tabular text-right font-semibold">{format(r.value)}</div>
         </div>
       ))}
     </div>
@@ -272,18 +272,18 @@ export function EffectBars({ groups, range }: {
         return (
           <div
             key={g.group}
-            className="grid grid-cols-[minmax(0,8.5rem)_1fr] items-center gap-2 text-xs"
+            className="grid grid-cols-[minmax(0,10.5rem)_1fr] items-center gap-2 text-sm"
             onMouseMove={(e) =>
               t.show(e, (
                 <>
                   <strong>{g.group}</strong>: {g.mean_shap >= 0 ? "+" : ""}
-                  {num(g.mean_shap, 2)} Verhältnispunkte · {num(g.n)} Wohnungen
+                  {num(g.mean_shap, 2)} ratio points · {num(g.n)} flats
                 </>
               ))
             }
           >
             <div className="truncate text-muted" title={g.group}>{g.group}</div>
-            <div className="relative h-3">
+            <div className="relative h-4">
               <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
               <div
                 className={g.mean_shap >= 0 ? "absolute inset-y-0 left-1/2 rounded-r" : "absolute inset-y-0 right-1/2 rounded-l"}
