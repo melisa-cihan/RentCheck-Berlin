@@ -1,4 +1,4 @@
-.PHONY: install lint test probe deploy sync status process analyse validate app api web cluster-app labels
+.PHONY: install lint test probe deploy sync status process analyse validate app api web web2 cluster-app labels
 PY := .venv/bin
 
 install:
@@ -39,6 +39,9 @@ api:               ## JSON API for the web front end (http://localhost:8000/docs
 
 web:               ## Next.js front end (http://localhost:3000), needs `make api`
 	cd web && npm run dev
+
+web2:              ## web app, version 2 (http://localhost:3001), needs `make api`
+	cd web-v2 && npm run dev
 
 cluster-app:       ## the app running on the cluster, live data: http://localhost:3000 and :3001 (VPN)
 	kubectl port-forward service/mietcheck-web 3000:3000 3001:3001
