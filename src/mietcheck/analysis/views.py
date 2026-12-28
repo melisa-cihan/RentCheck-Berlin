@@ -12,6 +12,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from mietcheck.processing.normalize import MAX_YEAR, MIN_YEAR
+
 CAP_FACTOR = 1.10
 PLACEHOLDERS = {"no_information", ""}
 PLACEHOLDER_COLUMNS = ["street", "ortsteil"]
@@ -207,6 +209,10 @@ def load_listings(path: Path) -> pd.DataFrame:
     # ImmoScout's placeholder for an unknown quarter/street
     for column in frame.columns.intersection(PLACEHOLDER_COLUMNS):
         frame[column] = frame[column].where(~frame[column].isin(PLACEHOLDERS))
+    if "year_built" in frame:  # typos such as 1016 count as unknown
+        frame["year_built"] = frame["year_built"].where(
+            frame["year_built"].between(MIN_YEAR, MAX_YEAR)
+        )
     for (portal, listing_id), reason in MANUAL_EXCLUSIONS.items():
         row = (frame["portal"] == portal) & (frame["listing_id"].astype(str) == listing_id)
         frame.loc[row, ["category", "exclusion_reason", "prob_class"]] = ["excluded", reason, None]

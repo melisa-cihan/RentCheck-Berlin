@@ -70,7 +70,7 @@ export function QuestionPanels() {
         { label: "Over the limit", value: over / max, text: `${num(over, 1)} days` },
         { label: "Compliant", value: fine / max, text: `${num(fine, 1)} days` },
       ],
-      note: "Median time until the listing disappears, preliminary",
+      note: "ImmoScout24: median time until the listing disappears, preliminary",
       href: "/insights#market",
       link: "See the curves",
     });

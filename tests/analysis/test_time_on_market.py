@@ -17,6 +17,7 @@ def _listing(first_h: float, last_h: float, **extra: object) -> dict[str, object
         "first_seen": START + pd.Timedelta(hours=first_h),
         "last_seen": START + pd.Timedelta(hours=last_h),
         "is_canonical": True,
+        "portal": "immoscout",
         "category": "regular",
         "prob_class": "likely_over",
         **extra,
@@ -60,4 +61,12 @@ def test_report_groups_and_min_events(monkeypatch: pytest.MonkeyPatch) -> None:
     assert by_class["likely_over"]["offline"] == 4 and by_class["likely_over"]["median_days"] == 2.0
     assert by_class["likely_compliant"]["median_days"] is None  # no event yet
     assert {g["key"] for g in report["by_category"]} == {"regular", "furnished"}
+
+
+def test_report_uses_only_the_portal_with_full_sweeps() -> None:
+    rows = [_listing(0, 300), _listing(10, 34)]
+    # Kleinanzeigen listings leave the visible result pages after days, not the market.
+    rows += [_listing(10, 110, portal="kleinanzeigen") for _ in range(5)]
+    report = time_on_market_report(pd.DataFrame(rows))
+    assert report["n"] == 1 and report["offline"] == 1
     assert report["by_class"][0]["curve"][0] == {"day": 0, "survival": 1.0}

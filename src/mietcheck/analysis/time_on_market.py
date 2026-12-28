@@ -4,6 +4,11 @@ A listing's time on market runs from its first to its last sighting. The full sw
 ``last_seen`` of every active listing every few hours, so a listing not seen for
 ``OFFLINE_AFTER`` is taken off the market (event); listings still online are right-censored.
 Listings already online when collection started are left out: their start is unknown.
+
+Only ImmoScout24 is used, because its sweeps cover the whole stock. Kleinanzeigen shows just its
+newest result pages, so listings drop out of sight there after four to five days while they are
+still online. inBerlinWohnen lists only state-owned flats, which are mostly compliant; mixing it in
+would compare landlords instead of prices.
 """
 
 from __future__ import annotations
@@ -15,6 +20,7 @@ import pandas as pd
 
 from mietcheck.analysis.views import CATEGORY_LABEL, STATUS_LABEL
 
+PORTAL = "immoscout"
 OFFLINE_AFTER = pd.Timedelta(hours=12)  # two full sweeps (every 6 h) without a sighting
 INITIAL_STOCK = pd.Timedelta(hours=6)  # first full sweep after the start = existing stock
 MIN_EVENTS = 30  # fewer flats off the market: no median reported
@@ -72,7 +78,11 @@ def _group(frame: pd.DataFrame, key: str, label: str) -> dict[str, Any]:
 
 def time_on_market_report(listings: pd.DataFrame) -> dict[str, Any]:
     """Survival per probabilistic class (regular flats) and per category (JSON-ready)."""
-    flats = listings[listings["is_canonical"] & (listings["category"] != "excluded")]
+    flats = listings[
+        (listings["portal"] == PORTAL)
+        & listings["is_canonical"]
+        & (listings["category"] != "excluded")
+    ]
     data = durations(flats)
     regular = data[(data["category"] == "regular") & data["prob_class"].notna()]
     return {

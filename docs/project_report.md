@@ -47,9 +47,9 @@ removes personal data before saving and is testable like the rest of the code.
 
 ### 2.2 Historic data (2011–2016)
 
-The Wayback Machine archived ImmoScout's Berlin search pages. We enumerated about 18,900
+The Wayback Machine archived ImmoScout's Berlin search pages. We enumerated about 22,500
 captures via its CDX API and wrote parsers for four page layouts (2010, 2012, 2014, 2016), incl.
-old character encodings. Result: about 118,000 unique listings with rent, area and Ortsteil.
+old character encodings. Result: about 131,000 unique listings.
 **Why:** it lets us compare today's asking rents with the years around the introduction of the
 Mietpreisbremse (2015) – from the same portal, so like with like. Archived detail pages are
 unusable (bot-challenge pages), other portals were archived too rarely.
@@ -83,7 +83,8 @@ often appears on several portals; we cluster listings with the same PLZ (and str
 same rooms and price ± 3 % (≤ 200 m when coordinates are exact). **Complete linkage** – a
 listing joins a cluster only if it matches every member – prevents one vague record from chaining
 two flats together. Listings of the same portal online at the same time stay separate (identical
-units of a new development). 7,627 listings → 7,244 flats.
+units of a new development). 39,347 listings → 38,094 flats (first seen
+17 October to 16 December 2026).
 
 ### 3.2 Location: Wohnlage and Ost/West
 
@@ -98,7 +99,7 @@ all Wohnlagen of the street (wider interval) instead of guessing.
 Furnished and temporary are **independent flags**, giving four groups. Legally they differ:
 a furniture surcharge is allowed if reasonable; a lease for temporary use can fall outside the
 Mietpreisbremse entirely (§ 549 (2) BGB). The headline result uses regular flats only; the other
-groups are reported as loophole findings (93 % of furnished flats likely over the limit).
+groups are reported as loophole findings (87 % of furnished flats likely over the limit).
 
 ### 3.4 The Mietspiegel engine
 
@@ -152,10 +153,10 @@ it as "over the limit" would make the result look worse than it is. If the year 
 ambiguous we do not guess. Where the text allows it, the construction period is narrowed down
 ("Altbau", for example), so such a flat can still be assessed.
 
-**Effect** (data as of 19 Nov 2026, 26,436 listings): 5,730 listings are exempt, and another 5,325
-are left out only because the construction year is unknown or 2014. 6,208 listings (6,048 flats
-after removing duplicates) are assessed. The shares therefore describe flats that are known to fall
-under the law, not all flats on the market.
+**Effect** (17 October to 16 December 2026, 39,347 listings): 8,135 listings are exempt, and another
+8,700 are left out only because the construction year is unknown or 2014. 9,895 listings (9,602
+flats after removing duplicates, 7,255 of them regular) are assessed. The shares therefore describe
+flats that are known to fall under the law, not all flats on the market.
 
 ---
 
@@ -191,13 +192,13 @@ Qwen2.5-72B with a separate prompt, then reviewed (174 documented corrections).
 
 ## 5. Uncertainty – the methodological core
 
-A listing states 0–15 of the ~90 features. Pretending to know the rest would be dishonest, so we
-report two results:
+Most listings state fewer than 15 of the ~90 features (median 4). Pretending to know the rest would
+be dishonest, so we report two results:
 
 1. **Strict interval (proof).** Every unknown is set to its landlord-friendliest and
    tenant-friendliest value. If the asking rent is above the limit even in the landlord's best
-   case, it is *definitely over* (848 regular flats). Drawback: the interval is wide
-   (median 5.5 €/m²), because rare negative features can never be ruled out.
+   case, it is *definitely over* (3,569 regular flats). Drawback: the interval is wide
+   (median 4.0 €/m²), because rare negative features can never be ruled out.
 2. **Monte-Carlo estimate (realistic).** Every unknown feature is drawn 1,000 times with its
    frequency in listings that the LLM read (*prior*); an unclear cell is drawn among its
    candidates. Result: the probability that the rent exceeds the limit. *Likely over* = P ≥ 90 %.
@@ -205,8 +206,8 @@ report two results:
    than they exist, negative ones are rarely written down – both push the comparative rent up,
    i.e. in the landlord's favour.
 
-**Result:** 72 % of 1,194 regular flats likely over the limit; median 1.41× the comparative rent,
-409 € per month above the limit.
+**Result:** 52 % of 7,255 regular flats likely over the limit; median 1.17× the comparative rent;
+281 € per month above the limit for the median flat that is likely over it.
 
 ---
 
@@ -215,7 +216,7 @@ report two results:
 ### 6.1 Where and for whom (descriptive)
 
 Shares by Bezirk, Bezirksregion (map), portal, landlord type, size and category. Key contrast:
-**state-owned landlords 29 % likely over, commercial 74 %.**
+**state-owned landlords 9 % likely over, commercial 58 %, private 71 %.**
 
 ### 6.2 What drives the overshoot – the ML model
 
@@ -238,33 +239,35 @@ honest complexity trade-off:
 
 | Model | R² spatial CV | MAE | R² random CV |
 |---|---|---|---|
-| mean (no model) | −0.01 | 0.40 | 0.00 |
-| ridge regression (linear) | 0.19 | 0.34 | 0.22 |
-| **gradient boosting (LightGBM)** | **0.32** | **0.31** | 0.43 |
+| mean (no model) | −0.02 | 0.35 | 0.00 |
+| ridge regression (linear) | 0.34 | 0.26 | 0.35 |
+| **gradient boosting (LightGBM)** | **0.42** | **0.24** | 0.53 |
 
 - *Why boosting at all:* the effects are non-linear (construction year: post-war flats are
   offered well above the Mietspiegel, new flats below; centrality matters mostly within 4 km) and
-  interact. A linear model cannot capture this; boosting gains +0.13 R² in the honest setting.
+  interact. A linear model cannot capture this; boosting gains +0.09 R² in the honest setting.
 - *Why LightGBM rather than XGBoost, random forest or scikit-learn's boosting:*
   1. it computes **exact SHAP values itself** (`pred_contrib`) – no extra package, no
      approximation;
-  2. it handles **missing values natively** – 40 % of listings give no energy value, 14 % no
+  2. it handles **missing values natively** – 34 % of the flats give no energy value, 16 % no
      construction year; LightGBM learns from "missing" instead of needing invented values;
   3. it handles **categorical features natively** (condition, portal);
   4. it is fast and the standard choice for tabular data of this size. XGBoost would have been
      equivalent; a random forest is usually weaker on tabular data and has no built-in SHAP.
-- *Why not deeper models (neural networks):* ~1,200 flats are far too few; the gain would be
-  noise. Shallow trees (15 leaves) and regularisation keep the model from overfitting.
+- *Why not deeper models (neural networks):* about 7,500 flats with some 20 tabular features are few
+  for a neural network, and boosted trees are usually at least as good on data like this. Shallow
+  trees (15 leaves) and regularisation keep the model from overfitting.
 - *Technical note:* LightGBM needs the OpenMP runtime; the cluster job therefore uses the full
   Python image.
 
 **SHAP** splits each prediction into contributions per feature (game-theoretic, additive).
 Mean |SHAP| ranks the drivers; the mean SHAP per value group shows the direction:
 
-- **condition**: first occupancy +0.38, first occupancy after refurbishment +0.30 ratio points –
+- **condition**: first occupancy +0.51, first occupancy after refurbishment +0.38 ratio points –
   exactly the listings where landlords may claim the modernisation exemption;
-- **construction year** and **distance to the centre** (+0.11 within 4 km, −0.09 beyond 14 km);
-- **fitted kitchen** +0.05; portal and landlord type add almost nothing once these are known.
+- **construction year** and **distance to the centre** (+0.07 within 4 km, −0.07 beyond 14 km);
+- **fitted kitchen** +0.12 with, −0.07 without; portal and landlord type add almost nothing once
+  these are known.
 
 The model is descriptive (associations in asking rents), not causal.
 
@@ -272,8 +275,8 @@ The model is descriptive (associations in asking rents), not causal.
 
 Historic ImmoScout listings (Wayback Machine) against today's ImmoScout listings; each listing
 once per year; Ortsteil mapped to today's Bezirk through the official boundaries. Median asking
-rent: **8.93 €/m² (2015) → 20.09 €/m² (2026), +125 %**, every district above +100 %
-(Marzahn-Hellersdorf +165 %). Around June 2015 the monthly medians stay at ~9 €/m² – no visible
+rent: **8.94 €/m² (2015) → 18.74 €/m² (2026), +110 %**, every district +85 % or more
+(Marzahn-Hellersdorf +154 %). Around June 2015 the monthly medians stay at ~9 €/m² – no visible
 effect of the Mietpreisbremse on asking rents, but the monthly samples are too noisy to claim one.
 
 ### 6.4 Mietspiegel 2024 → 2026
@@ -281,18 +284,19 @@ effect of the Mietpreisbremse on asking rents, but the monthly samples are too n
 We parsed the Mietspiegel 2024 with the same parser (163 cells, spot-checked against the printed
 table) and placed every assessed flat in both editions (same Wohnlage, region, construction
 years, size; only flats with exactly one cell in each table and built before 2023, because the
-2024 table ends with "2016 bis 2022"). **The comparative rent of the same flats rose by +8.2 %**
-(median 7.91 → 8.28 €/m², 925 flats), similar in every Wohnlage (+7.3 % to +8.7 %). Asking
-rents (median 20.09 €/m²) are about 2.4 times the comparative rent: the Mietspiegel follows the
+2024 table ends with "2016 bis 2022"). **The comparative rent of the same flats rose by +7.4 %**
+(median 7.14 → 7.73 €/m², 6,309 flats), similar in every Wohnlage (+6.1 % to +8.1 %). Asking
+rents (median 18.74 €/m²) are about 2.4 times the comparative rent: the Mietspiegel follows the
 existing tenancies, asking rents run far ahead.
 
-### 6.5 Time on market (from mid-November)
+### 6.5 Time on market (preliminary)
 
 Do overpriced flats stay online longer? Time from first to last sighting, a flat counts as
 offline after 12 h without a sighting, flats online at the start of collection are excluded
 (unknown start). **Kaplan-Meier** estimation handles flats that are still online (censoring).
-The analysis runs every 3 h; it becomes meaningful once enough flats have gone offline
-(about 3–4 weeks of collection).
+Only ImmoScout24 is used: Kleinanzeigen shows just its newest result pages, so listings drop out of
+sight there after four to five days while still online. **Median: 10.0 days for flats likely over
+the limit, 1.9 days for compliant ones.**
 
 ---
 
@@ -328,7 +332,8 @@ for magnitudes, dark mode with its own colour steps.
 ## 9. Limitations
 
 - Asking rents are not contract rents; expensive flats may stay online longer (selection bias –
-  the share fell from 76 % on day 1 to 72 % as new listings arrived).
+  76 % of the flats already online on day 1 are likely over the limit, but only 48 % of those that
+  appeared later).
 - Exemptions (previous rent, modernisation) are invisible in listings → "likely over", never
   "illegal".
 - The Orientierungshilfe is not part of the qualified Mietspiegel (BGH VIII ZR 110/04).
@@ -336,7 +341,7 @@ for magnitudes, dark mode with its own colour steps.
 
 ## 10. Next steps
 
-- Time on market and price cuts once several weeks are collected.
-- Data freeze in early January; final numbers and slides from the frozen data.
+- Significance test for time on market; price cuts.
+- Collection ended on 24 December 2026; final numbers and slides from the frozen data in January.
 - Thesis directions: months of longitudinal data, other cities, Milieuschutz, better placement
   within the span.

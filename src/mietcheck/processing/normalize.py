@@ -16,6 +16,8 @@ from pydantic import BaseModel
 from mietcheck.collector.parsing import parse_german_number
 from mietcheck.processing.location import ListingLocation, extract_location
 
+MIN_YEAR, MAX_YEAR = 1700, 2030  # plausible years built
+
 YES_NO = {"y": True, "n": False}
 ENERGY_TYPES = {"energy_required": "demand", "energy_consumption": "consumption"}
 NO_INFORMATION = {None, "", "no_information"}
@@ -75,6 +77,12 @@ def _int(value: Any) -> int | None:
     return int(number) if number is not None else None
 
 
+def _year(value: Any) -> int | None:
+    """Year built; impossible values (typos such as 1016) count as unknown."""
+    year = _int(value)
+    return year if year is not None and MIN_YEAR <= year <= MAX_YEAR else None
+
+
 def _text(value: Any) -> str | None:
     return None if value in NO_INFORMATION else html.unescape(str(value))
 
@@ -124,7 +132,7 @@ def _immoscout(summary: dict[str, Any], detail: dict[str, Any] | None) -> dict[s
             "area_m2": _float(a.get("obj_livingSpace")) or fields["area_m2"],
             "rooms": _float(a.get("obj_noRooms")) or fields["rooms"],
             "floor": _int(a.get("obj_floor")),
-            "year_built": _int(a.get("obj_yearConstructed")),
+            "year_built": _year(a.get("obj_yearConstructed")),
             "new_build": YES_NO.get(a.get("obj_newlyConst")),
             "condition": _text(a.get("obj_condition")),
             "interior_quality": _text(a.get("obj_interiorQual")),
@@ -186,7 +194,7 @@ def _kleinanzeigen(summary: dict[str, Any], detail: dict[str, Any] | None) -> di
             "area_m2": _float(details.get("Wohnfläche")) or fields["area_m2"],
             "rooms": _float(details.get("Zimmer")) or fields["rooms"],
             "floor": _int(details.get("Etage")),
-            "year_built": _int(details.get("Baujahr")),
+            "year_built": _year(details.get("Baujahr")),
             "flat_type": details.get("Wohnungstyp"),
             "wbs_required": {"Ja": True, "Nein": False}.get(
                 details.get("Wohnberechtigungsschein (WBS)", "")
@@ -214,7 +222,7 @@ def _inberlinwohnen(summary: dict[str, Any], _: dict[str, Any] | None) -> dict[s
         "area_m2": summary.get("area_m2"),
         "rooms": _float(summary.get("rooms")),
         "floor": _int(summary.get("level")),
-        "year_built": _int(summary.get("constructionYear")),
+        "year_built": _year(summary.get("constructionYear")),
         "energy_kwh": _float(summary.get("finalEnergyValue")),
         "energy_type": ENERGY_PASS.get(summary.get("energyPassType") or ""),
         "wbs_required": True if summary.get("wbs_hint") else None,

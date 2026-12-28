@@ -18,7 +18,7 @@ export function TimeOnMarketCard({ data }: { data: TimeOnMarket }) {
   return (
     <Card
       title="How long do listings stay online?"
-      note={`Kaplan-Meier: share of regular flats still online after x days. Offline = not seen for ${data.offline_after_hours} h; flats already online on the first day are excluded.`}
+      note={`ImmoScout24 only. Kaplan-Meier: share of regular flats still online after x days. Offline = not seen for ${data.offline_after_hours} h; flats already online on the first day are excluded.`}
     >
       {!ready && (
         <p className="mb-4 rounded-2xl bg-unclear/20 p-4 text-sm">

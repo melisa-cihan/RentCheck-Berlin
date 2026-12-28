@@ -28,9 +28,9 @@ Listings first seen between **17 October and 16 December 2026**.
 
 | | |
 |---|---|
-| Listings collected | 39,347 from three portals, 38,097 distinct flats after cross-portal deduplication |
-| Regular flats with an assessment | 7,257 (unfurnished, permanent, with year built; new builds from 2014 are exempt) |
-| **Likely over the limit** (P ≥ 90 %) | **52 %**; 3,572 flats (49 %) are over even in the landlord's best case |
+| Listings collected | 39,347 from three portals, 38,094 distinct flats after cross-portal deduplication |
+| Regular flats with an assessment | 7,255 (unfurnished, permanent, with year built; new builds from 2014 are exempt) |
+| **Likely over the limit** (P ≥ 90 %) | **52 %**; 3,569 flats (49 %) are over even in the landlord's best case |
 | Typical overshoot | median rent 1.17× the comparative rent (1.1× allowed); €281 per month above the limit for the median flat that is likely over it |
 | Furnished and temporary flats | 87 % likely over (furnished), 70 % (temporary only): the furniture loophole |
 | Landlord type | state-owned 9 %, commercial 58 %, private 71 % likely over |
@@ -38,11 +38,11 @@ Listings first seen between **17 October and 16 December 2026**.
 | Asking rents since 2015 | ImmoScout24 median €8.94/m² (2015) → €18.74/m² (2026), +110 %; every district +85 % or more |
 | Mietspiegel 2024 → 2026 | +7.4 % for the same flats (€7.14 → €7.73/m²) |
 | What drives the overshoot | condition (first occupancy), fitted kitchen, year built, energy use, distance to the centre |
-| Time on market (preliminary) | median 7.2 days for flats likely over the limit vs 0.8 days for compliant ones |
+| Time on market (preliminary) | ImmoScout24: median 10.0 days for flats likely over the limit vs 1.9 days for compliant ones |
 
 "Likely over the limit" is not "illegal": exemptions such as a higher previous rent or a
 comprehensive modernisation are not visible in a listing ([legal and ethical notes](docs/legal_ethics.md)).
-The model and time-on-market results use listings up to 23 December 2026.
+The model, time-on-market and asking-rent results use listings up to 23 December 2026.
 
 | | |
 |---|---|
@@ -75,11 +75,12 @@ The model and time-on-market results use listings up to 23 December 2026.
    - Shares by district, LOR region, portal, landlord type, flat size and category.
    - **Drivers of the overshoot:** LightGBM predicts the ratio asking rent / comparative rent;
      tested with **spatial cross-validation** (whole districts held out) against a mean baseline
-     and a ridge regression. R² **0.43** vs 0.34 (ridge) on 7,519 flats; a random split would
+     and a ridge regression. R² **0.42** vs 0.34 (ridge) on 7,544 flats; a random split would
      report 0.53, because neighbouring flats leak into the test data. **SHAP** values show which
      features drive the predictions and in which direction.
    - **Time on market:** Kaplan–Meier survival curves, with listings that are still online as
-     censored observations.
+     censored observations. Reported for ImmoScout24 only: Kleinanzeigen shows just the newest
+     result pages, so listings drop out of sight there after four to five days.
    - **Rents over time:** asking rents 2011–2016 vs today on the same portal, and the change from
      Mietspiegel 2024 to 2026 for the same flats.
 
@@ -180,7 +181,8 @@ only have regex features, so the main results above are limited to listings firs
   day and the time-on-market analysis account for this.
 - The Orientierungshilfe, used to place a flat within the Mietspiegel range, is not part of the
   qualified Mietspiegel.
-- About 5,200 regular flats state no year built and cannot be assessed.
+- For about 3,000 regular flats the year built is given neither as a field nor in the text, so they
+  cannot be assessed.
 
 Only public pages are collected, without logging in and without circumventing bot protection.
 **Not legal advice:** tenants should contact the Berliner Mieterverein or a district tenant advice

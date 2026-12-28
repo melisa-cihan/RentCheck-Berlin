@@ -8,7 +8,7 @@ from mietcheck.extraction.base import TextFeatures
 from mietcheck.extraction.regex_extractor import RegexExtractor
 from mietcheck.geo.wohnlage_index import GeoMatch
 from mietcheck.processing.assess import assess, structured_features
-from mietcheck.processing.normalize import NormalizedListing, normalize
+from mietcheck.processing.normalize import NormalizedListing, _year, normalize
 from mietcheck.reference.loader import load_orientierungshilfe, load_table
 
 REFERENCE = Path(__file__).resolve().parents[2] / "data" / "reference"
@@ -141,3 +141,14 @@ def test_regex_extractor_flags() -> None:
     } <= features.mietspiegel.keys()
     assert RegexExtractor().extract("Unmöblierte Wohnung", None).furnished is None
     assert RegexExtractor().extract(None, "Baujahr: 1972").year_built == 1972
+
+
+def test_impossible_year_built_counts_as_unknown() -> None:
+    assert [_year(v) for v in ("1016", "1700", "1910", "2026", "20199", None)] == [
+        None,
+        1700,
+        1910,
+        2026,
+        None,
+        None,
+    ]

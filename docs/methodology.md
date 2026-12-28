@@ -37,7 +37,7 @@ period is set to its most landlord-friendly and most tenant-friendly value. Clas
 
 "Definitely over" means *over unless an exemption we cannot observe applies* (previous rent,
 comprehensive modernisation, § 556e/f BGB). Because rare negative features ("kein
-Handwaschbecken") can never be excluded, the strict interval is wide (median 5.5 €/m²).
+Handwaschbecken") can never be excluded, the strict interval is wide (median 4.0 €/m²).
 
 **Probabilistic estimate (realistic).** Each unknown feature is drawn with a prior, each unclear
 cell uniformly from its candidates; 1,000 Monte-Carlo draws per listing give the OVM
@@ -74,26 +74,26 @@ Statistics use one canonical record per cluster (most complete record).
   (LightGBM, shallow trees). Contributions per flat are exact tree SHAP values computed by LightGBM
   (`pred_contrib`).
 
-Result (data as of 20 Oct 2026, 1,192 flats):
+Result (data as of 23 Dec 2026, 7,544 flats):
 
 | model | R² spatial CV | MAE | R² random CV |
 |---|---|---|---|
-| mean | −0.01 | 0.40 | 0.00 |
-| ridge | 0.19 | 0.34 | 0.22 |
-| gradient boosting | **0.32** | **0.31** | 0.43 |
+| mean | −0.02 | 0.35 | 0.00 |
+| ridge | 0.34 | 0.26 | 0.35 |
+| gradient boosting | **0.42** | **0.24** | 0.53 |
 
-Boosting is worth its complexity (+0.13 R² over the linear model in the honest spatial setting);
-random folds overstate the quality by about a third. The strongest drivers are the condition
-(first occupancy, also after refurbishment: +0.3 to +0.4 ratio points – exactly where landlords
-may invoke the modernisation exemption) and the construction year, followed by distance to the
-centre (+0.11 within 4 km, −0.09 beyond 14 km) and a fitted kitchen. Portal and landlord type add
-almost nothing once these are known. The model is descriptive: it shows associations in asking
-rents, not causes.
+Boosting is worth its complexity (+0.09 R² over the linear model in the honest spatial setting);
+random folds overstate the quality by about a quarter. The strongest drivers are the condition
+(first occupancy +0.51 ratio points, after refurbishment +0.38 – exactly where landlords may invoke
+the modernisation exemption) and a fitted kitchen (+0.12 with, −0.07 without), followed by the
+construction year, energy use and distance to the centre (+0.07 within 4 km, −0.07 beyond 14 km).
+Portal and landlord type add almost nothing once these are known. The model is descriptive: it shows
+associations in asking rents, not causes.
 
 ## 5. Asking rents then and now
 
 `analysis/history.py`, `mietcheck history` → `data/processed/rent_history.json`. The Wayback
-Machine archived ImmoScout24's Berlin search pages from 2011 to 2016 (about 18,000 captures,
+Machine archived ImmoScout24's Berlin search pages from 2011 to 2016 (about 22,500 captures,
 four page layouts, `historic/parsers.py`). Each listing counts once per year (first
 observation); the Ortsteil in the address is mapped to today's Bezirk through the official
 Ortsteil boundaries. The current side uses only today's ImmoScout listings, so both sides come
@@ -101,33 +101,37 @@ from the same portal; the same plausibility bounds (3–45 €/m², 15–300 m²
 
 | year | listings | median €/m² |
 |---|---|---|
-| 2011 | 3,622 | 7.75 |
-| 2012 | 24,863 | 7.90 |
-| 2013 | 11,319 | 8.44 |
-| 2014 | 26,898 | 8.58 |
-| 2015 | 37,085 | 8.93 |
-| 2016 | 18,569 | 8.98 |
-| 2026 | 4,438 | 20.09 |
+| 2011 | 3,672 | 7.80 |
+| 2012 | 25,006 | 7.91 |
+| 2013 | 11,588 | 8.46 |
+| 2014 | 31,903 | 8.55 |
+| 2015 | 43,438 | 8.94 |
+| 2016 | 21,734 | 8.89 |
+| 2026 | 16,751 | 18.74 |
 
-The median asking rent per m² more than doubled since 2015 (+125 %), in every Bezirk (+108 %
-Steglitz-Zehlendorf to +165 % Marzahn-Hellersdorf). Caveats: asking rents are not contract
-rents; the archive captured search pages irregularly (more listings in some years than others);
-2026 covers the days collected so far. Around the introduction of the Mietpreisbremse (June
-2015) the monthly medians stay at about 9 €/m² with no visible break; the monthly samples depend
-on which pages the archive captured, so we do not read an effect into them.
+The median asking rent per m² more than doubled since 2015 (+110 %); by Bezirk the increase ranges
+from +85 % (Steglitz-Zehlendorf) to +154 % (Marzahn-Hellersdorf). Caveats: asking rents are not
+contract rents; the archive captured search pages irregularly (more listings in some years than
+others); 2026 covers 17 October to 23 December. Around the introduction of the Mietpreisbremse (June
+2015) the monthly medians stay at about 9 €/m² with no visible break; the monthly samples depend on
+which pages the archive captured, so we do not read an effect into them.
 
 ## 6. Mietspiegel 2024 → 2026 and time on market
 
 `analysis/mietspiegel_change.py`: every assessed regular flat (built before 2023, exactly one
 cell in each edition) is placed in the Mietspiegel 2024 and 2026; the cell means are compared.
-Result: +8.2 % median change (7.91 → 8.28 €/m², 925 flats).
+Result: +7.4 % median change (7.14 → 7.73 €/m², 6,309 flats).
 
 `analysis/time_on_market.py`: days from first to last sighting; offline after 12 h without a
 sighting (two full sweeps); listings online at the start of collection are excluded; Kaplan-Meier
 estimate per class with right-censoring for flats still online. Medians are reported once a
-group has at least 30 flats off the market.
+group has at least 30 flats off the market. Only ImmoScout24 is used: Kleinanzeigen shows just its
+newest result pages, so listings drop out of sight there after four to five days while still
+online. Result (preliminary): median 10.0 days for flats likely over the limit, 1.9 days for
+compliant ones.
 
-Both run in the cluster CronJob `mietcheck-analysis` every 3 hours.
+Both ran in the cluster CronJob `mietcheck-analysis` every 3 hours until the collection ended on
+24 December 2026.
 
 ## 7. Known limitations
 
