@@ -37,7 +37,7 @@ period is set to its most landlord-friendly and most tenant-friendly value. Clas
 
 "Definitely over" means *over unless an exemption we cannot observe applies* (previous rent,
 comprehensive modernisation, § 556e/f BGB). Because rare negative features ("kein
-Handwaschbecken") can never be excluded, the strict interval is wide (median 4.0 €/m²).
+Handwaschbecken") can never be excluded, the strict interval is wide (median 4.85 €/m²).
 
 **Probabilistic estimate (realistic).** Each unknown feature is drawn with a prior, each unclear
 cell uniformly from its candidates; 1,000 Monte-Carlo draws per listing give the OVM
@@ -53,10 +53,13 @@ up, i.e. towards the landlord. Seeds are derived from listing ids (reproducible)
 ## 3. Duplicates
 
 The same flat often appears on several portals (`processing/dedup.py`): same PLZ (and street,
-and ≤ 200 m when coordinates are exact), area ±1 m², same rooms, price ±3 %; complete linkage so
-a vague record cannot chain two flats. Listings on the same portal that are online at the same
-time are different flats (identical units of a development); a repost replaces the old listing.
-Statistics use one canonical record per cluster (most complete record).
+and ≤ 200 m when coordinates are exact), area ±1 m², same rooms and floor, price ±3 %; if a
+listing gives no street, the titles have to be similar. Complete linkage, so a vague record cannot
+chain two flats. Listings on the same portal that are online at the same time are different flats
+(identical units of a development); a repost replaces the old listing. Statistics use one canonical
+record per cluster (most complete record); a flat that is also on inberlinwohnen counts as
+state-owned. 39,347 listings up to 16 December are 30,522 flats. Sample check:
+`docs/robustness.md`.
 
 ## 4. What drives overpricing (hedonic model)
 
@@ -74,21 +77,22 @@ Statistics use one canonical record per cluster (most complete record).
   (LightGBM, shallow trees). Contributions per flat are exact tree SHAP values computed by LightGBM
   (`pred_contrib`).
 
-Result (data as of 23 Dec 2026, 7,544 flats):
+Result (data as of 23 Dec 2026, 5,771 flats):
 
 | model | R² spatial CV | MAE | R² random CV |
 |---|---|---|---|
-| mean | −0.02 | 0.35 | 0.00 |
-| ridge | 0.34 | 0.26 | 0.35 |
-| gradient boosting | **0.42** | **0.24** | 0.53 |
+| mean | −0.01 | 0.35 | 0.00 |
+| ridge | 0.32 | 0.28 | 0.33 |
+| gradient boosting | **0.41** | **0.25** | 0.50 |
 
-Boosting is worth its complexity (+0.09 R² over the linear model in the honest spatial setting);
-random folds overstate the quality by about a quarter. The strongest drivers are the condition
-(first occupancy +0.51 ratio points, after refurbishment +0.38 – exactly where landlords may invoke
-the modernisation exemption) and a fitted kitchen (+0.12 with, −0.07 without), followed by the
-construction year, energy use and distance to the centre (+0.07 within 4 km, −0.07 beyond 14 km).
-Portal and landlord type add almost nothing once these are known. The model is descriptive: it shows
-associations in asking rents, not causes.
+Boosting is worth its complexity (+0.1 R² over the linear model in the honest spatial setting);
+random folds overstate the quality by about a fifth. The strongest driver is the condition (first
+occupancy +0.49 ratio points, after refurbishment +0.37 – exactly where landlords may invoke the
+modernisation exemption), followed by the construction year (+0.09 for 1918 to 1970, −0.15 for 1988 to
+2013), a fitted kitchen (+0.09 with, −0.07 without), the landlord type (state-owned −0.14, private
++0.07) and the distance to the centre (+0.08 within 4 km, −0.08 beyond 14 km). The portal adds almost
+nothing once these are known. The model is descriptive: it shows associations in asking rents, not
+causes.
 
 ## 5. Asking rents then and now
 
@@ -120,15 +124,15 @@ which pages the archive captured, so we do not read an effect into them.
 
 `analysis/mietspiegel_change.py`: every assessed regular flat (built before 2023, exactly one
 cell in each edition) is placed in the Mietspiegel 2024 and 2026; the cell means are compared.
-Result: +7.4 % median change (7.14 → 7.73 €/m², 6,309 flats).
+Result: +7.4 % median change (7.16 → 7.82 €/m², 4,673 flats).
 
 `analysis/time_on_market.py`: days from first to last sighting; offline after 12 h without a
 sighting (two full sweeps); listings online at the start of collection are excluded; Kaplan-Meier
 estimate per class with right-censoring for flats still online. Medians are reported once a
 group has at least 30 flats off the market. Only ImmoScout24 is used: Kleinanzeigen shows just its
 newest result pages, so listings drop out of sight there after four to five days while still
-online. Result (preliminary): median 10.0 days for flats likely over the limit, 1.9 days for
-compliant ones.
+online. Result: median 9.8 days for flats likely over the limit, 1.9 days for compliant ones. The
+difference is larger than chance, also within the same landlord (log-rank tests, p < 0.001).
 
 Both ran in the cluster CronJob `mietcheck-analysis` every 3 hours until the collection ended on
 24 December 2026.

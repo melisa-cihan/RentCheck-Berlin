@@ -80,11 +80,12 @@ Collection started on 17 Oct 2026 15:51 UTC and has had no gap longer than 45 mi
 
 Every portal is mapped to one schema; *unknown* is always `None`, never a guess. The same flat
 often appears on several portals; we cluster listings with the same PLZ (and street), area ± 1 m²,
-same rooms and price ± 3 % (≤ 200 m when coordinates are exact). **Complete linkage** – a
-listing joins a cluster only if it matches every member – prevents one vague record from chaining
-two flats together. Listings of the same portal online at the same time stay separate (identical
-units of a new development). 39,347 listings → 38,094 flats (first seen
-17 October to 16 December 2026).
+same rooms and floor and price ± 3 % (≤ 200 m when coordinates are exact); without a street, the
+titles have to be similar. **Complete linkage** – a listing joins a cluster only if it matches every
+member – prevents one vague record from chaining two flats together. Listings of the same portal
+online at the same time stay separate (identical units of a new development). 39,347 listings →
+30,522 flats (first seen 17 October to 16 December 2026). A sample check found an error in the first
+version that counted state-owned flats twice (`docs/robustness.md`).
 
 ### 3.2 Location: Wohnlage and Ost/West
 
@@ -154,8 +155,8 @@ ambiguous we do not guess. Where the text allows it, the construction period is 
 ("Altbau", for example), so such a flat can still be assessed.
 
 **Effect** (17 October to 16 December 2026, 39,347 listings): 8,135 listings are exempt, and another
-8,700 are left out only because the construction year is unknown or 2014. 9,895 listings (9,602
-flats after removing duplicates, 7,255 of them regular) are assessed. The shares therefore describe
+8,700 are left out only because the construction year is unknown or 2014. 9,895 listings (7,655
+flats after removing duplicates, 5,566 of them regular) are assessed. The shares therefore describe
 flats that are known to fall under the law, not all flats on the market.
 
 ---
@@ -192,13 +193,13 @@ Qwen2.5-72B with a separate prompt, then reviewed (174 documented corrections).
 
 ## 5. Uncertainty – the methodological core
 
-Most listings state fewer than 15 of the ~90 features (median 4). Pretending to know the rest would
+Most listings state fewer than 15 of the ~90 features (median 5). Pretending to know the rest would
 be dishonest, so we report two results:
 
 1. **Strict interval (proof).** Every unknown is set to its landlord-friendliest and
    tenant-friendliest value. If the asking rent is above the limit even in the landlord's best
-   case, it is *definitely over* (3,569 regular flats). Drawback: the interval is wide
-   (median 4.0 €/m²), because rare negative features can never be ruled out.
+   case, it is *definitely over* (2,991 regular flats). Drawback: the interval is wide
+   (median 4.85 €/m²), because rare negative features can never be ruled out.
 2. **Monte-Carlo estimate (realistic).** Every unknown feature is drawn 1,000 times with its
    frequency in listings that the LLM read (*prior*); an unclear cell is drawn among its
    candidates. Result: the probability that the rent exceeds the limit. *Likely over* = P ≥ 90 %.
@@ -206,8 +207,9 @@ be dishonest, so we report two results:
    than they exist, negative ones are rarely written down – both push the comparative rent up,
    i.e. in the landlord's favour.
 
-**Result:** 52 % of 7,255 regular flats likely over the limit; median 1.17× the comparative rent;
-281 € per month above the limit for the median flat that is likely over it.
+**Result:** 57 % of 5,566 regular flats likely over the limit (95 % interval 55–58 %); median 1.21×
+the comparative rent; 282 € per month above the limit for the median flat that is likely over it.
+Under other plausible assumptions the share stays between 51 % and 66 % (`docs/robustness.md`).
 
 ---
 
@@ -216,7 +218,7 @@ be dishonest, so we report two results:
 ### 6.1 Where and for whom (descriptive)
 
 Shares by Bezirk, Bezirksregion (map), portal, landlord type, size and category. Key contrast:
-**state-owned landlords 9 % likely over, commercial 58 %, private 71 %.**
+**state-owned landlords 14 % likely over, commercial 65 %, private 70 %.**
 
 ### 6.2 What drives the overshoot – the ML model
 
@@ -239,22 +241,23 @@ honest complexity trade-off:
 
 | Model | R² spatial CV | MAE | R² random CV |
 |---|---|---|---|
-| mean (no model) | −0.02 | 0.35 | 0.00 |
-| ridge regression (linear) | 0.34 | 0.26 | 0.35 |
-| **gradient boosting (LightGBM)** | **0.42** | **0.24** | 0.53 |
+| mean (no model) | −0.01 | 0.35 | 0.00 |
+| ridge regression (linear) | 0.32 | 0.28 | 0.33 |
+| **gradient boosting (LightGBM)** | **0.41** | **0.25** | 0.50 |
 
 - *Why boosting at all:* the effects are non-linear (construction year: post-war flats are
-  offered well above the Mietspiegel, new flats below; centrality matters mostly within 4 km) and
-  interact. A linear model cannot capture this; boosting gains +0.09 R² in the honest setting.
+  offered well above the Mietspiegel, newer flats below; distance matters most in the centre and at
+  the outskirts) and interact. A linear model cannot capture this; boosting gains +0.1 R² in the
+  honest setting.
 - *Why LightGBM rather than XGBoost, random forest or scikit-learn's boosting:*
   1. it computes **exact SHAP values itself** (`pred_contrib`) – no extra package, no
      approximation;
-  2. it handles **missing values natively** – 34 % of the flats give no energy value, 16 % no
+  2. it handles **missing values natively** – 37 % of the flats give no energy value, 14 % no
      construction year; LightGBM learns from "missing" instead of needing invented values;
   3. it handles **categorical features natively** (condition, portal);
   4. it is fast and the standard choice for tabular data of this size. XGBoost would have been
      equivalent; a random forest is usually weaker on tabular data and has no built-in SHAP.
-- *Why not deeper models (neural networks):* about 7,500 flats with some 20 tabular features are few
+- *Why not deeper models (neural networks):* about 5,800 flats with some 20 tabular features are few
   for a neural network, and boosted trees are usually at least as good on data like this. Shallow
   trees (15 leaves) and regularisation keep the model from overfitting.
 - *Technical note:* LightGBM needs the OpenMP runtime; the cluster job therefore uses the full
@@ -263,11 +266,13 @@ honest complexity trade-off:
 **SHAP** splits each prediction into contributions per feature (game-theoretic, additive).
 Mean |SHAP| ranks the drivers; the mean SHAP per value group shows the direction:
 
-- **condition**: first occupancy +0.51, first occupancy after refurbishment +0.38 ratio points –
+- **condition**: first occupancy +0.49, first occupancy after refurbishment +0.37 ratio points –
   exactly the listings where landlords may claim the modernisation exemption;
-- **construction year** and **distance to the centre** (+0.07 within 4 km, −0.07 beyond 14 km);
-- **fitted kitchen** +0.12 with, −0.07 without; portal and landlord type add almost nothing once
-  these are known.
+- **construction year**: +0.09 for 1918 to 1970, −0.15 for 1988 to 2013;
+- **fitted kitchen**: +0.09 with, −0.07 without;
+- **landlord type**: state-owned −0.14, commercial +0.02, private +0.07;
+- **distance to the centre**: +0.08 within 4 km, −0.08 beyond 14 km. The portal adds almost nothing
+  once these are known.
 
 The model is descriptive (associations in asking rents), not causal.
 
@@ -285,18 +290,19 @@ We parsed the Mietspiegel 2024 with the same parser (163 cells, spot-checked aga
 table) and placed every assessed flat in both editions (same Wohnlage, region, construction
 years, size; only flats with exactly one cell in each table and built before 2023, because the
 2024 table ends with "2016 bis 2022"). **The comparative rent of the same flats rose by +7.4 %**
-(median 7.14 → 7.73 €/m², 6,309 flats), similar in every Wohnlage (+6.1 % to +8.1 %). Asking
+(median 7.16 → 7.82 €/m², 4,673 flats), similar in every Wohnlage (+6.4 % to +8.1 %). Asking
 rents (median 18.74 €/m²) are about 2.4 times the comparative rent: the Mietspiegel follows the
 existing tenancies, asking rents run far ahead.
 
-### 6.5 Time on market (preliminary)
+### 6.5 Time on market
 
 Do overpriced flats stay online longer? Time from first to last sighting, a flat counts as
 offline after 12 h without a sighting, flats online at the start of collection are excluded
 (unknown start). **Kaplan-Meier** estimation handles flats that are still online (censoring).
 Only ImmoScout24 is used: Kleinanzeigen shows just its newest result pages, so listings drop out of
-sight there after four to five days while still online. **Median: 10.0 days for flats likely over
-the limit, 1.9 days for compliant ones.**
+sight there after four to five days while still online. **Median: 9.8 days for flats likely over
+the limit, 1.9 days for compliant ones.** The difference is larger than chance (log-rank test,
+p < 0.001) and also exists within the same landlord, where it is smaller.
 
 ---
 
@@ -332,7 +338,7 @@ for magnitudes, dark mode with its own colour steps.
 ## 9. Limitations
 
 - Asking rents are not contract rents; expensive flats may stay online longer (selection bias –
-  76 % of the flats already online on day 1 are likely over the limit, but only 48 % of those that
+  76 % of the flats already online on day 1 are likely over the limit, but only 53 % of those that
   appeared later).
 - Exemptions (previous rent, modernisation) are invisible in listings → "likely over", never
   "illegal".
@@ -341,7 +347,7 @@ for magnitudes, dark mode with its own colour steps.
 
 ## 10. Next steps
 
-- Significance test for time on market; price cuts.
-- Collection ended on 24 December 2026; final numbers and slides from the frozen data in January.
+- Tests of the landlord and district differences; error analysis of the overshoot model; price cuts.
+- Collection ended on 24 December 2026; slides from the frozen data in January.
 - Thesis directions: months of longitudinal data, other cities, Milieuschutz, better placement
   within the span.

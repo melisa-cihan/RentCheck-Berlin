@@ -28,21 +28,22 @@ Listings first seen between **17 October and 16 December 2026**.
 
 | | |
 |---|---|
-| Listings collected | 39,347 from three portals, 38,094 distinct flats after cross-portal deduplication |
-| Regular flats with an assessment | 7,255 (unfurnished, permanent, with year built; new builds from 2014 are exempt) |
-| **Likely over the limit** (P ≥ 90 %) | **52 %**; 3,569 flats (49 %) are over even in the landlord's best case |
-| Typical overshoot | median rent 1.17× the comparative rent (1.1× allowed); €281 per month above the limit for the median flat that is likely over it |
-| Furnished and temporary flats | 87 % likely over (furnished), 70 % (temporary only): the furniture loophole |
-| Landlord type | state-owned 9 %, commercial 58 %, private 71 % likely over |
-| Districts | from 19 % (Marzahn-Hellersdorf) to 65 % (Mitte) |
+| Listings collected | 39,347 from three portals, 30,522 distinct flats after cross-portal deduplication |
+| Regular flats with an assessment | 5,566 (unfurnished, permanent, with year built; new builds from 2014 are exempt) |
+| **Likely over the limit** (P ≥ 90 %) | **57 %** (95 % interval 55–58 %); 2,991 flats (54 %) are over even in the landlord's best case |
+| Typical overshoot | median rent 1.21× the comparative rent (1.1× allowed); €282 per month above the limit for the median flat that is likely over it |
+| Furnished and temporary flats | 87 % likely over (furnished), 69 % (temporary only): the furniture loophole |
+| Landlord type | state-owned 14 %, commercial 65 %, private 70 % likely over |
+| Districts | from 26 % (Marzahn-Hellersdorf) to 67 % (Charlottenburg-Wilmersdorf) |
 | Asking rents since 2015 | ImmoScout24 median €8.94/m² (2015) → €18.74/m² (2026), +110 %; every district +85 % or more |
-| Mietspiegel 2024 → 2026 | +7.4 % for the same flats (€7.14 → €7.73/m²) |
-| What drives the overshoot | condition (first occupancy), fitted kitchen, year built, energy use, distance to the centre |
-| Time on market (preliminary) | ImmoScout24: median 10.0 days for flats likely over the limit vs 1.9 days for compliant ones |
+| Mietspiegel 2024 → 2026 | +7.4 % for the same flats (€7.16 → €7.82/m²) |
+| What drives the overshoot | condition (first occupancy), year built, fitted kitchen, landlord type, distance to the centre |
+| Time on market | ImmoScout24: median 9.8 days for flats likely over the limit vs 1.9 days for compliant ones (log-rank test: p < 0.001) |
 
 "Likely over the limit" is not "illegal": exemptions such as a higher previous rent or a
 comprehensive modernisation are not visible in a listing ([legal and ethical notes](docs/legal_ethics.md)).
-The model, time-on-market and asking-rent results use listings up to 23 December 2026.
+The model, time-on-market and asking-rent results use listings up to 23 December 2026. The website
+shows all listings up to that date, so its figures differ slightly from this table.
 
 | | |
 |---|---|
@@ -56,7 +57,8 @@ The model, time-on-market and asking-rent results use listings up to 23 December
    data is removed before anything is stored. Archived ImmoScout24 search pages from 2011–2016
    (Wayback Machine) give the historic comparison.
 2. **Cleaning and deduplication.** One schema for all portals; the same flat listed on several
-   portals is merged by complete-linkage clustering on postcode, street, area, rooms and rent.
+   portals is merged by complete-linkage clustering on postcode, street, floor, area, rooms and
+   rent.
 3. **Location.** Every address is matched to the official Wohnlage register (400,505 addresses),
    with fallbacks to coordinates, street, postcode and Ortsteil; East/West after the historic
    border, as the Mietspiegel requires.
@@ -75,8 +77,8 @@ The model, time-on-market and asking-rent results use listings up to 23 December
    - Shares by district, LOR region, portal, landlord type, flat size and category.
    - **Drivers of the overshoot:** LightGBM predicts the ratio asking rent / comparative rent;
      tested with **spatial cross-validation** (whole districts held out) against a mean baseline
-     and a ridge regression. R² **0.42** vs 0.34 (ridge) on 7,544 flats; a random split would
-     report 0.53, because neighbouring flats leak into the test data. **SHAP** values show which
+     and a ridge regression. R² **0.41** vs 0.32 (ridge) on 5,771 flats; a random split would
+     report 0.50, because neighbouring flats leak into the test data. **SHAP** values show which
      features drive the predictions and in which direction.
    - **Time on market:** Kaplan–Meier survival curves, with listings that are still online as
      censored observations. Reported for ImmoScout24 only: Kleinanzeigen shows just the newest
@@ -85,7 +87,8 @@ The model, time-on-market and asking-rent results use listings up to 23 December
      Mietspiegel 2024 to 2026 for the same flats.
 
 Every decision with the alternatives that were rejected: [docs/project_report.md](docs/project_report.md).
-Details and limitations: [docs/methodology.md](docs/methodology.md). How to read each page of the
+Details and limitations: [docs/methodology.md](docs/methodology.md). How far the results can be
+trusted: [docs/robustness.md](docs/robustness.md). How to read each page of the
 website: [docs/website_guide.md](docs/website_guide.md).
 
 ![Insights](docs/img/insights.png)
@@ -181,7 +184,7 @@ only have regex features, so the main results above are limited to listings firs
   day and the time-on-market analysis account for this.
 - The Orientierungshilfe, used to place a flat within the Mietspiegel range, is not part of the
   qualified Mietspiegel.
-- For about 3,000 regular flats the year built is given neither as a field nor in the text, so they
+- For about 2,700 regular flats the year built is given neither as a field nor in the text, so they
   cannot be assessed.
 
 Only public pages are collected, without logging in and without circumventing bot protection.
@@ -190,11 +193,10 @@ service. Full discussion: [docs/legal_ethics.md](docs/legal_ethics.md).
 
 ## Next steps
 
-- Statistical tests: bootstrap confidence intervals, χ² / logistic regression for landlord and
-  district differences, log-rank test for time on market.
-- Error and robustness analysis: per feature, portal and geocoding level; other thresholds and
-  priors.
-- Estimate the missing years built to assess more flats.
+- χ² test / logistic regression for the landlord and district differences.
+- Error analysis of the overshoot model by flat type.
+- Estimate the missing years built to assess more flats (first step in
+  [docs/robustness.md](docs/robustness.md)).
 - The start of the Mietpreisbremse in June 2015 lies inside the historic data (before/after).
 - Other cities with a qualified Mietspiegel (Munich, Hamburg): the edition is configuration.
 

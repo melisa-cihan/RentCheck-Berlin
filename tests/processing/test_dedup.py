@@ -82,3 +82,59 @@ def test_same_portal_units_online_together_stay_separate_but_reposts_merge() -> 
     out = find_duplicates(frame).set_index("listing_id")
     assert out.loc["1", "dup_cluster"] != out.loc["2", "dup_cluster"]
     assert out.loc["3", "dup_cluster"] in {out.loc["1", "dup_cluster"], out.loc["2", "dup_cluster"]}
+
+
+def test_rows_without_postcode_do_not_shift_the_comparison() -> None:
+    """Regression: listings without a postcode used to misalign all postcode blocks."""
+    frame = pd.DataFrame(
+        [
+            _row("immoscout", "1", plz=None),
+            _row("immoscout", "2", plz="12043"),
+            _row("immoscout", "3"),
+            _row("kleinanzeigen", "4"),  # same flat as "3"
+            _row("kleinanzeigen", "5", plz="13353"),
+        ]
+    )
+    out = find_duplicates(frame).set_index("listing_id")
+    assert out.loc["3", "dup_cluster"] == out.loc["4", "dup_cluster"]
+    assert (out.loc[["1", "2", "5"], "dup_size"] == 1).all()
+
+
+def test_flats_on_different_floors_are_not_merged() -> None:
+    frame = pd.DataFrame(
+        [
+            _row("immoscout", "1", floor=1.0),
+            _row("kleinanzeigen", "2", floor=4.0),
+            _row("inberlinwohnen", "3", floor=None),  # unknown floor: may be either of them
+        ]
+    )
+    out = find_duplicates(frame).set_index("listing_id")
+    assert out.loc["1", "dup_cluster"] != out.loc["2", "dup_cluster"]
+    assert out.loc["3", "dup_size"] == 2
+
+
+def test_missing_street_needs_a_similar_title() -> None:
+    title = "Helle 2-Zimmer-Wohnung mit Balkon"
+    frame = pd.DataFrame(
+        [
+            _row("immoscout", "1", title=title),
+            _row("kleinanzeigen", "2", title=title, street="Berlin - Mitte", geo_precision="plz"),
+            _row("kleinanzeigen", "3", title="Zimmer in WG", street=None, geo_precision="plz"),
+        ]
+    )
+    out = find_duplicates(frame).set_index("listing_id")
+    assert out.loc["1", "dup_cluster"] == out.loc["2", "dup_cluster"]
+    assert out.loc["3", "dup_size"] == 1
+
+
+def test_flat_of_a_state_owned_landlord_stays_state_owned() -> None:
+    frame = pd.DataFrame(
+        [
+            _row("immoscout", "1", landlord_type="commercial"),
+            _row("inberlinwohnen", "2", landlord_type="public", has_description=False),
+            _row("immoscout", "3", landlord_type="commercial", area_m2=80.0),
+        ]
+    )
+    out = find_duplicates(frame).set_index("listing_id")
+    assert out.loc["1", "is_canonical"]
+    assert out["landlord_type"].to_dict() == {"1": "public", "2": "public", "3": "commercial"}

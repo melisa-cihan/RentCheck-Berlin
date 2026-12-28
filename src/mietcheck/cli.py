@@ -227,6 +227,34 @@ def analyse(
         log.warning("analyse.no_historic_db", path=historic)
 
 
+@app.command()
+def robustness() -> None:
+    """How sure are the main results? Uncertainty, other assumptions, tests and error checks."""
+    import pandas as pd
+
+    from mietcheck.analysis.robustness import robustness_report
+    from mietcheck.analysis.views import load_listings
+    from mietcheck.reference.loader import load_orientierungshilfe, load_table, table_path
+
+    configure_logging(json_logs=False)
+    paths = get_settings().paths
+    processed, reference = paths.resolve("processed"), paths.resolve("reference")
+    scores = pd.read_csv(processed / "cluster" / "extraction_eval.csv")
+    pipeline = scores[(scores["extractor"] == "llm+regex") & (scores["support"] >= 10)]
+    report = robustness_report(
+        load_listings(processed / "listings.parquet"),
+        json.loads((processed / "feature_priors.json").read_text()),
+        (
+            load_table(table_path(reference, 2026)),
+            load_orientierungshilfe(reference / "spanneneinordnung_2026.yaml"),
+        ),
+        dict(zip(pipeline["field"], pipeline["precision"], strict=True)),
+    )
+    out = processed / "robustness.json"
+    out.write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    typer.echo(f"-> {out}")
+
+
 @app.command("validate-engine")
 def validate_engine(
     n: int = 24,

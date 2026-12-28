@@ -5,6 +5,9 @@ Melisa Cihan · Applications 2: Urban Technologies · BHT
 Numbers: data as of 19 Nov 2026 (collection running since 17 Oct 2026). All results are
 preliminary until the data freeze in early January 2027.
 
+> **Superseded:** the final results are in the [README](../README.md) and in
+> [robustness.md](robustness.md). A later correction of the duplicate detection changed the main result.
+
 ---
 
 ## 1. The problem in one paragraph
